@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Writable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import concurrently from 'concurrently'
 import { parseWranglerConfig } from '../../packages/core/dist/index.js'
@@ -41,21 +42,27 @@ async function withWorker(project, cli, attach, use) {
   const port = await freePort()
   const base = `http://127.0.0.1:${port}`
   const options = `--port ${port} --no-open${project.state ? ` --persist-to "${project.state}"` : ''}`
-  const args = attach ? `attach ${options}` : `${options} --no-tui -- --local --ip 127.0.0.1`
+  const args = attach ? `attach ${options}` : `${options} --no-tui --verbose -- --local --ip 127.0.0.1`
+  let output = ''
+  const outputStream = new Writable({
+    write(chunk, _, done) {
+      output = (output + chunk).slice(-4000)
+      done()
+    },
+  })
   const { commands: [worker], result } = concurrently([{
     command: `node "${cli}" ${args}`,
     cwd: project.cwd,
     env: project.env,
-  }], { hide: [0] })
+  }], { outputStream })
   const stopped = result.catch(() => {})
-  let output = ''
-  worker.stdout.subscribe(chunk => { output += chunk })
-  worker.stderr.subscribe(chunk => { output += chunk })
   try {
     await expect.poll(async () => {
-      if (worker.exited) throw Error(output)
+      if (worker.state === 'exited' || worker.state === 'errored') throw Error('CLI exited before readiness')
       return fetch(`${base}/__localflare/health`).then(r => r.json()).then(r => r.status).catch(() => '')
-    }, { timeout: 20_000 }).toBe('ok')
+    }, { timeout: 20_000 }).toBe('ok').catch(error => {
+      throw new Error(`${error.message}\nFixture startup output:\n${output}`)
+    })
     const manifest = await fetch(`${base}/__localflare/bindings`).then(r => r.json())
     expect(manifest.name).toBe(project.name)
     const health = await fetch(`${base}/__localflare/health`)
@@ -77,7 +84,7 @@ async function withWorker(project, cli, attach, use) {
     }
     await use({ base, port })
   } finally {
-    if (!worker.exited) worker.kill('SIGTERM')
+    if (worker.state === 'started') worker.kill('SIGTERM')
     await stopped
   }
 }
