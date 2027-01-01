@@ -277,8 +277,21 @@ pnpm playground`}</CodeBlock>
         ['Durable Objects', 'Open the sample counter and send /increment, then read /storage.'],
         ['Queues', 'Send a test message to TASKS and check its receipt in D1.'],
         ['Network and logs', 'Run the checks again and compare successful requests with the intentional 404.'],
+        ['Workers AI', 'Try chat, streaming text, a tool call, embeddings and a simulated rate limit from the playground overview.'],
         ['Analytics', 'Use the built-in sample dashboards. These are mock results, not account metrics.'],
       ]} />
+      <H2>Test AI responses without inference</H2>
+      <P>Open a scenario in Studio or request a fixture directly. Only the disposable playground configuration enables these routes. The sample returns fixed responses without calling a model or executing tools.</P>
+      <CodeBlock title="Terminal">{`curl http://127.0.0.1:8799/api/ai/chat
+curl -N http://127.0.0.1:8799/api/ai/stream
+curl http://127.0.0.1:8799/api/ai/tool
+curl http://127.0.0.1:8799/api/ai/embedding
+curl -i http://127.0.0.1:8799/api/ai/rate-limit
+curl -i http://127.0.0.1:8799/api/ai/timeout
+curl http://127.0.0.1:8799/api/ai/bad-tool
+curl -N http://127.0.0.1:8799/api/ai/interrupted`}</CodeBlock>
+      <P>The timeout returns an immediate 504. The invalid tool call omits the required order ID. The interrupted stream ends without a <Code>[DONE]</Code> frame, so clients should not mark the response complete.</P>
+      <P>Use the two 384-element vectors to check shape, not similarity. Check <Code>Retry-After</Code> on the 429 response. Real <a href="https://developers.cloudflare.com/workers-ai/configuration/bindings/">Workers AI inference</a> is remote even during local development and can incur charges. The playground does not intercept your app’s binding calls.</P>
       <Callout type="info">Stop the launcher with Ctrl+C. Restart for fresh Worker storage. Studio preferences and analytics dashboards live in the browser separately. Cloud credentials and deployments are not part of this exercise.</Callout>
     </Section>
   );

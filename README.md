@@ -100,7 +100,9 @@ Wait for `Playground ready`, then open [Studio on port 5175](http://127.0.0.1:51
 pnpm -s playground:check
 ```
 
-The command prints JSON and exits nonzero on failure. It checks D1, KV, R2, Durable Objects, Queues, Network and Tail Logs. It intentionally requests a missing user to exercise error reporting. Analytics uses mock data; these checks do **not** exercise a cloud account.
+The command prints JSON and exits nonzero on failure. It checks D1, KV, R2, Durable Objects, Queues, Network and Tail Logs. It intentionally requests a missing user to exercise error reporting. Analytics and Workers AI use mock data; these checks do **not** exercise a cloud account.
+
+In the playground overview, try **Workers AI** to see chat, streaming text, tool calls and 384-dimensional embeddings. Test failure handling with a `429`, a `504`, missing tool arguments or an interrupted stream. These are fixed response shapes, not local inference. For a project-level preflight, see [doctor in the development CLI](packages/cli/README.md#diagnose-a-project-development-build).
 
 **Follow a message through the playground:** send a message to `TASKS` in Studio. Open **D1 → DB → SQL Query** and run:
 

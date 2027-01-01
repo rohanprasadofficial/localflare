@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { DurableObject } from 'cloudflare:workers'
+import { aiFixture } from './ai-fixtures'
 
 // Environment types
 interface Env {
@@ -14,6 +15,7 @@ interface Env {
   COUNTER: DurableObjectNamespace
   ENVIRONMENT: string
   API_VERSION: string
+  LOCALFLARE_PLAYGROUND?: string
 }
 
 // Durable Object for counting
@@ -71,8 +73,14 @@ app.get('/api', (c) => {
       r2Backups: '/api/backups',
       queue: '/api/queue',
       counter: '/api/counter/:name',
+      ...(c.env.LOCALFLARE_PLAYGROUND === '1' && { aiFixtures: '/api/ai/:scenario' }),
     },
   })
+})
+
+app.get('/api/ai/:scenario', c => {
+  if (c.env.LOCALFLARE_PLAYGROUND !== '1') return c.notFound()
+  return aiFixture(c.req.param('scenario'))
 })
 
 // ============ D1 Routes ============

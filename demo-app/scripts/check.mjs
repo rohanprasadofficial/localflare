@@ -32,7 +32,9 @@ async function eventually(check, attempts = 30) {
 }
 
 async function verifyTarget() {
-  assert.equal((await json('/api')).name, 'Localflare Playground')
+  const app = await json('/api')
+  assert.equal(app.name, 'Localflare Playground')
+  assert.equal(app.endpoints.aiFixtures, '/api/ai/:scenario', 'Expected a disposable playground Worker')
   assert.equal((await json(`${api}/health`)).status, 'ok')
   assert.equal((await json(`${api}/bindings`)).name, 'demo-app')
   const response = await fetch(`${studio}${api}/bindings`, { redirect: 'error', signal: AbortSignal.timeout(3000) })
@@ -57,6 +59,32 @@ async function seedFixtures() {
 }
 
 const checks = {
+  async workersAI() {
+    const chat = await request('/api/ai/chat')
+    assert.equal(chat.headers.get('x-localflare-fixture'), 'workers-ai')
+    assert.equal((await chat.json()).response, 'Order 1048 has shipped.')
+    const stream = await request('/api/ai/stream')
+    assert.match(stream.headers.get('content-type'), /text\/event-stream/)
+    const frames = (await stream.text()).trim().split('\n\n')
+    assert.equal(frames.pop(), 'data: [DONE]')
+    assert.equal(frames.map(frame => JSON.parse(frame.slice(6)).response).join(''), 'Order 1048 has shipped.')
+    const tool = await json('/api/ai/tool')
+    assert.equal(tool.tool_calls[0].arguments.orderId, '1048')
+    const vector = await json('/api/ai/embedding')
+    assert.deepEqual(vector.shape, [2, 384])
+    assert.deepEqual(vector.data.map(row => row.length), [384, 384])
+    const limited = await request('/api/ai/rate-limit', {}, 429)
+    assert.equal(limited.headers.get('retry-after'), '5')
+    await request('/api/ai/timeout', {}, 504)
+    const invalid = await json('/api/ai/bad-tool')
+    assert.equal(invalid.tool_calls[0].arguments.orderId, undefined)
+    const partial = await request('/api/ai/interrupted')
+    assert.match(partial.headers.get('content-type'), /text\/event-stream/)
+    const text = await partial.text()
+    assert.match(text, /^data: /)
+    assert.doesNotMatch(text, /\[DONE\]/)
+    await request('/api/ai/unknown', {}, 404)
+  },
   async d1() {
     const { results } = await json(`${api}/d1/DB/query`, {
       sql: 'SELECT users.name FROM comments JOIN users ON users.id = comments.user_id',
@@ -131,5 +159,5 @@ try {
   process.exitCode = 1
 }
 
-console.log(JSON.stringify({ passed: !process.exitCode, studio, worker, results, mocked: ['analytics'] }))
+console.log(JSON.stringify({ passed: !process.exitCode, studio, worker, results, mocked: ['analytics', 'workersAI'] }))
 if (seed && !process.exitCode) console.log(`Playground ready: ${studio} | pnpm playground:check to repeat`)

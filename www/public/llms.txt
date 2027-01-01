@@ -18,6 +18,8 @@ If the installed CLI lists doctor in its help, run localflare doctor --json from
 
 In a fresh checkout of https://github.com/rohanprasadofficial/localflare, run pnpm install --frozen-lockfile and pnpm playground. After the readiness message, run pnpm playground:check in another shell. Use the local Studio link printed by the launcher. The playground uses disposable fixtures; never aim these checks at another project.
 
+Analytics and Workers AI are simulated. The sample HTTP responses exercise shape and error handling only. They do not intercept another Worker's AI binding. Never infer model quality, cost or availability from the sample.
+
 ## Documentation
 
 - https://localflare.dev/docs/agent-setup
