@@ -254,6 +254,12 @@ function AgentGuide() {
         { title: 'Verify the API and the app separately', content: 'Check health and binding names, then run an approved local smoke test. Expect a summary of passed, failed and skipped checks, plus the Studio link.' },
       ]} />
       <P>Read the <a href="/llms.txt">plain-text agent guide</a>. This uses the CLI and local HTTP API, not an MCP server. A prompt is not a permission boundary: review commands and keep sensitive payloads out of the agent context.</P>
+      <H2>Inspect a session without Studio</H2>
+      <P>With the development build, check <Link to="/docs/cli-doctor">project diagnostics</Link> first. Then use the actual loopback port printed by Localflare. For example, for a launch on port 8787:</P>
+      <CodeBlock title="Terminal">{`curl -i http://127.0.0.1:8787/__localflare/health
+# Only if X-Localflare-Agent is /__localflare/agent:
+curl -fsS http://127.0.0.1:8787/__localflare/agent`}</CodeBlock>
+      <P>The version 1 report lists the Worker, launch or attach mode, and binding names with GET paths. It omits variables and resource IDs. Verify the destination and get permission before following a data path. Older clients lack this header; do not probe the new route on them.</P>
       <H2>Remote review</H2>
       <P>This separate prompt uses your agent’s existing authorized Cloudflare tools. Confirm the exact account, Worker and environment before a read-only comparison. Do not paste credentials into a chat or treat configuration parity as proof of a working deployment.</P>
     </Section>
@@ -282,6 +288,7 @@ pnpm playground`}</CodeBlock>
       ]} />
       <H2>Test AI responses without inference</H2>
       <P>Open a scenario in Studio or request a fixture directly. Only the disposable playground configuration enables these routes. The sample returns fixed responses without calling a model or executing tools.</P>
+      <P>Agents can read <Code>workersAI.scenarios</Code> from the sample’s <Code>GET /api</Code> response to discover expected statuses, stream completion and invalid arguments. Require <Code>workersAI.mocked</Code> before testing.</P>
       <CodeBlock title="Terminal">{`curl http://127.0.0.1:8799/api/ai/chat
 curl -N http://127.0.0.1:8799/api/ai/stream
 curl http://127.0.0.1:8799/api/ai/tool

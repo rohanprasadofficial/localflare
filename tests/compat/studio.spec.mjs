@@ -58,6 +58,23 @@ async function withWorker(project, cli, attach, use) {
     }, { timeout: 20_000 }).toBe('ok')
     const manifest = await fetch(`${base}/__localflare/bindings`).then(r => r.json())
     expect(manifest.name).toBe(project.name)
+    const health = await fetch(`${base}/__localflare/health`)
+    const discovery = health.headers.get('x-localflare-agent')
+    if (cli === workspace) {
+      expect(discovery).toBe('/__localflare/agent')
+      const response = await fetch(base + discovery, { redirect: 'error' })
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      const session = await response.json()
+      expect(session).toMatchObject({
+        schemaVersion: 1, worker: project.name, mode: attach ? 'attach' : 'launch', targetsVerified: false,
+      })
+      expect(session.bindings.map(b => b.name).sort()).toEqual([
+        'BACKUPS', 'CACHE', 'COUNTER', 'DB', 'SESSIONS', 'STORAGE', 'TASKS', 'UPLOADS',
+      ])
+      expect(JSON.stringify(session)).not.toMatch(/vars|ENVIRONMENT|LOCALFLARE_PLAYGROUND|TEST_VALUE|local-only|playground-|task-queue|aaaaaaa/)
+    } else {
+      expect(discovery).toBeNull()
+    }
     await use({ base, port })
   } finally {
     if (!worker.exited) worker.kill('SIGTERM')
@@ -159,7 +176,9 @@ for (const { version, cli, format, customState, network } of clients) {
           expect((await request.get(`${base}/api/ai/rate-limit`)).status()).toBe(429)
           expect((await request.get(`${base}/api/ai/timeout`)).status()).toBe(504)
         } else if (version === '0.5.1') {
-          expect((await (await request.get(`${base}/api`)).json()).endpoints).not.toHaveProperty('aiFixtures')
+          const app = await (await request.get(`${base}/api`)).json()
+          expect(app).not.toHaveProperty('workersAI')
+          expect(app.endpoints).not.toHaveProperty('aiFixtures')
           expect((await request.get(`${base}/api/ai/chat`)).status()).toBe(404)
           expect((await request.get(`${base}/api/counter/compat/storage`)).status()).toBe(404)
         }
@@ -232,6 +251,45 @@ for (const { version, cli, format, customState, network } of clients) {
     }
   })
 }
+
+test('an agent can discover and exercise the disposable project without a browser', async ({ request }) => {
+  const root = await mkdtemp(join(tmpdir(), 'localflare-agent-'))
+  try {
+    const project = await fixture(root, 'json', true, true)
+    const report = JSON.parse(execFileSync(process.execPath, [workspace, 'doctor', '--json', '--persist-to', project.state], {
+      cwd: project.cwd, env: { ...process.env, ...project.env, CLOUDFLARE_ACCOUNT_ID: '' }, encoding: 'utf8',
+    }))
+    expect(report.status).toBe('ok')
+    await withWorker(project, workspace, false, async ({ base }) => {
+      const session = await (await request.get(`${base}/__localflare/agent`)).json()
+      expect(session.worker).toBe(report.worker)
+      const inventory = bindings => bindings.map(b => `${b.type}:${b.name}`).sort()
+      expect(inventory(session.bindings)).toEqual(inventory(report.bindings))
+      for (const binding of session.bindings) {
+        expect(binding.get).toMatch(/^\/__localflare\//)
+        const response = await request.get(base + binding.get, { maxRedirects: 0 })
+        expect(response.ok()).toBe(true)
+        const data = await response.json()
+        if (binding.type === 'd1') expect(data.tables.map(t => t.name)).toContain('users')
+        if (binding.type === 'kv') expect(data.keys).toEqual([])
+        if (binding.type === 'r2') expect(data.objects).toEqual([])
+      }
+      const app = await (await request.get(`${base}/api`)).json()
+      expect(app.workersAI.mocked).toBe(true)
+      expect(app.workersAI.scenarios).toHaveLength(8)
+      for (const scenario of app.workersAI.scenarios) {
+        const path = app.endpoints.aiFixtures.replace(':scenario', scenario.name)
+        const response = await request.get(base + path, { maxRedirects: 0 })
+        expect(response.status()).toBe(scenario.status)
+        expect(response.headers()['x-localflare-fixture']).toBe('workers-ai')
+        if ('complete' in scenario) expect((await response.text()).includes('[DONE]')).toBe(scenario.complete)
+        if (scenario.validArguments === false) expect((await response.json()).tool_calls[0].arguments).not.toHaveProperty('orderId')
+      }
+    })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
 
 test('attach selects the explicit D1 root, not another local copy of the same database', async ({ request }) => {
   const root = await mkdtemp(join(tmpdir(), 'localflare-roots-'))
