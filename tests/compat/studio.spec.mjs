@@ -12,9 +12,7 @@ import { parseWranglerConfig } from '../../packages/core/dist/index.js'
 
 const require = createRequire(import.meta.url)
 const demo = fileURLToPath(new URL('../../demo-app/', import.meta.url))
-// Windows .cmd shims resolve relative to the junction, not its target.
-// Keep test projects below the real installation there instead of moving node_modules.
-const fixtureParent = process.platform === 'win32' ? demo : tmpdir()
+const fixtureParent = process.env.LOCALFLARE_TEST_PROJECTS ?? tmpdir()
 const wrangler = createRequire(join(demo, 'package.json')).resolve('wrangler/bin/wrangler.js')
 const workspace = process.env.LOCALFLARE_TEST_CLI ?? fileURLToPath(new URL('../../packages/cli/dist/index.js', import.meta.url))
 
@@ -102,7 +100,9 @@ async function fixture(root, format, customState, workspaceBuild = false) {
   await mkdir(cwd)
   await cp(join(demo, 'src/worker'), join(cwd, 'src/worker'), { recursive: true })
   await cp(join(demo, 'migrations'), join(cwd, 'migrations'), { recursive: true })
-  if (process.platform !== 'win32') await symlink(join(demo, 'node_modules'), join(cwd, 'node_modules'), 'dir')
+  if (!process.env.LOCALFLARE_TEST_PROJECTS) {
+    await symlink(join(demo, 'node_modules'), join(cwd, 'node_modules'), 'junction')
+  }
   const config = join(demo, 'wrangler.toml')
   const configData = { ...parseWranglerConfig(config), name }
   if (workspaceBuild) {

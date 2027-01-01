@@ -3,6 +3,7 @@ import pc from 'picocolors'
 import spawn from 'cross-spawn'
 import { findWranglerConfig, WRANGLER_CONFIG_FILES } from 'localflare-core'
 import { existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve, dirname, join, relative } from 'node:path'
 import open from 'open'
 import { version } from '../package.json'
@@ -21,7 +22,20 @@ const wranglerPassthrough = dashDashIndex >= 0 ? rawArgs.slice(dashDashIndex + 1
 function startWrangler(config: string, args: string[]) {
   // Yarn injects workspace binaries into PATH. npx cannot discover its PnP cache.
   const pnp = Boolean(process.versions.pnp)
-  const child = spawn(pnp ? 'wrangler' : 'npx', pnp ? args : ['wrangler', ...args], {
+  let command = pnp ? 'wrangler' : 'npx'
+  let argv = pnp ? args : ['wrangler', ...args]
+  if (process.platform === 'win32' && !pnp) {
+    // Avoid resolving a relative .cmd shim from the Worker's working directory.
+    try {
+      const entry = createRequire(config).resolve('wrangler/bin/wrangler.js')
+      command = process.execPath
+      argv = [entry, ...args]
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code !== 'MODULE_NOT_FOUND' && code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw error
+    }
+  }
+  const child = spawn(command, argv, {
     cwd: dirname(config),
     stdio: ['inherit', 'pipe', 'pipe'],
   })
