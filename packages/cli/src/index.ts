@@ -5,6 +5,7 @@ import { findWranglerConfig, WRANGLER_CONFIG_FILES } from 'localflare-core'
 import { existsSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import open from 'open'
+import { version } from '../package.json'
 import { setupLocalflareDir, formatBindings } from './shadow-config.js'
 import { startTui, type TuiInstance } from './tui/index.js'
 
@@ -382,6 +383,6 @@ cli.help((sections) => {
   })
   return sections
 })
-cli.version('0.2.0')
+cli.version(version)
 
 cli.parse()

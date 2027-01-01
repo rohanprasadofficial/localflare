@@ -1,6 +1,6 @@
 {
   "name": "localflare-core",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Localflare Core — Wrangler configuration parsing and Worker binding discovery.",
   "type": "module",
   "main": "./dist/index.js",

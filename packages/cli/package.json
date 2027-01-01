@@ -1,6 +1,6 @@
 {
   "name": "localflare",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Local development and testing for Cloudflare Workers. Start a Worker or attach Localflare Studio to an existing project.",
   "type": "module",
   "bin": {

@@ -13,6 +13,13 @@ const require = createRequire(import.meta.url)
 const demo = fileURLToPath(new URL('../../demo-app/', import.meta.url))
 const wrangler = createRequire(join(demo, 'package.json')).resolve('wrangler/bin/wrangler.js')
 const workspace = fileURLToPath(new URL('../../packages/cli/dist/index.js', import.meta.url))
+
+test('the built CLI reports its own package version from a Worker directory', () => {
+  const { name, version } = require('../../packages/cli/package.json')
+  const output = execFileSync(process.execPath, [workspace, '--version'], { cwd: demo, encoding: 'utf8' })
+  expect(output.trim().split(/\s+/)[0]).toBe(`${name}/${version}`)
+})
+
 const clients = [
   { version: '0.2.0', cli: require.resolve('localflare-020/dist/index.js'), format: 'toml' },
   { version: '0.3.1', cli: require.resolve('localflare-031/dist/index.js'), format: 'jsonc' },
