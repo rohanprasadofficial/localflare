@@ -23,7 +23,8 @@ import { useBindings } from "@/hooks"
 import { useMode } from "@/datasources"
 import { useTheme } from "@/components/layout/ThemeProvider"
 import { ModeToggle } from "./ModeToggle"
-import { localPort, studioPath } from "@/datasources/local/client"
+import { localAddress, studioPath } from "@/datasources/local/client"
+import { hostedStudio } from "@/datasources/remote/client"
 import { StudioMark } from "./StudioMark"
 
 interface NavItem {
@@ -76,7 +77,8 @@ export function Sidebar() {
 
   const { data: bindings, isError, isLoading } = useBindings()
 
-  const connectionStatus = isLoading ? "connecting" : isError ? "disconnected" : "connected"
+  const connectionStatus = hostedStudio && dsMode === 'remote' ? 'disconnected'
+    : isLoading ? "connecting" : isError ? "disconnected" : "connected"
 
   const toggleGroup = (title: string) => {
     setOpenGroups((prev) => ({ ...prev, [title]: !prev[title] }))
@@ -201,7 +203,7 @@ export function Sidebar() {
           {!isCollapsed && (
             <span className="flex-1 text-[11px] text-kumo-subtle truncate">
               {connectionStatus === "connected" && (
-                dsMode === 'remote' ? 'Remote' : `localhost:${localPort}`
+                dsMode === 'remote' ? 'Remote' : localAddress
               )}
               {connectionStatus === "connecting" && "Connecting..."}
               {connectionStatus === "disconnected" && "Disconnected"}

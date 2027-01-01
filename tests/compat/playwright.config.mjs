@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
-  testMatch: ['studio.spec.mjs', 'doctor.spec.mjs'],
+  testMatch: ['studio.spec.mjs', 'doctor.spec.mjs', 'cloud-mode.spec.mjs'],
   workers: 1,
   retries: 0,
   timeout: 90_000,

@@ -1,6 +1,6 @@
 import { ArrowsClockwiseIcon, ArrowUpRightIcon, CopyIcon, CheckIcon } from "@phosphor-icons/react"
 import { useState } from "react"
-import { localPort } from "@/datasources/local/client"
+import { localAddress, localPort } from "@/datasources/local/client"
 import { StudioMark } from "../layout/StudioMark"
 
 export function CopyText({ text, label }: { text: string; label: string }) {
@@ -28,7 +28,7 @@ export function LandingPage({ onRetry }: { onRetry: () => void }) {
       <div className="studio-frame studio-welcome">
         <header>
           <div className="studio-hub"><StudioMark size={42} /></div>
-          <span className="studio-tag">Waiting on localhost:{localPort}</span>
+          <span className="studio-tag">Waiting on {localAddress}</span>
           <h1>Connect your Worker.</h1>
           <p>Give your coding agent the prompt below or start Localflare from your Wrangler project. Keep the terminal open while you use Studio.</p>
           <button onClick={onRetry} className="studio-button secondary"><ArrowsClockwiseIcon />Check connection</button>

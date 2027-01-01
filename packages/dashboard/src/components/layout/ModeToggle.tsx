@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, cn } from '@cloudflare/kumo'
 import { HouseIcon, CloudIcon, GearIcon } from '@phosphor-icons/react'
 import { useMode, useAuth } from '@/datasources'
+import { hostedStudio } from '@/datasources/remote/client'
 import { AuthDialog } from './AuthDialog'
 
 export function ModeToggle() {
@@ -12,17 +13,12 @@ export function ModeToggle() {
   const handleToggle = (newMode: 'local' | 'remote') => {
     if (newMode === mode) return
 
-    if (newMode === 'remote' && !isAuthenticated) {
+    if (newMode === 'remote' && (hostedStudio || !isAuthenticated)) {
       setShowAuthDialog(true)
       return
     }
 
     setMode(newMode)
-  }
-
-  const handleAuthSuccess = () => {
-    setShowAuthDialog(false)
-    setMode('remote')
   }
 
   const isRemote = mode === 'remote'
@@ -84,7 +80,6 @@ export function ModeToggle() {
       <AuthDialog
         open={showAuthDialog}
         onOpenChange={setShowAuthDialog}
-        onSuccess={handleAuthSuccess}
       />
     </>
   )

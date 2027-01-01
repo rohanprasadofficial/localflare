@@ -1378,7 +1378,7 @@ function CloudModeSection() {
         Cloud Mode uses live Cloudflare resources. It is separate from the local playground and the agent’s read-only configuration review.
       </P>
       <Callout type="warning">
-        Hosted authentication has a <a href="https://github.com/rohanprasadofficial/localflare/issues/59">known connection issue</a>. Do not increase token permissions to resolve a non-JSON response. Use a dedicated test account for any remote writes.
+        Hosted Studio lacks a <a href="https://github.com/rohanprasadofficial/localflare/issues/59">Cloud Mode connector</a>. Do not enter credentials there. Cloud Mode requires the Studio development server with its API proxy and a dedicated test account for any writes.
       </Callout>
     </Section>
   );
@@ -1389,9 +1389,8 @@ function CloudOverviewSection() {
     <Section id="cloud-overview">
       <H1>Cloud Mode Overview</H1>
       <P>
-        Cloud Mode lets you switch between your local development environment and your live Cloudflare
-        account with a single click. Use the <Code>Local</Code> / <Code>Remote</Code> toggle in the
-        dashboard header to switch modes instantly.
+        The Studio development server can switch between local storage and a live Cloudflare account.
+        Choose <Code>Cloud</Code> in the sidebar to connect. Hosted Studio and the sample playground do not provide this connector.
       </P>
 
       <H2>Why Cloud Mode?</H2>
@@ -1400,7 +1399,6 @@ function CloudOverviewSection() {
         'Browse R2 buckets and preview files directly in the Localflare UI',
         'Check KV namespace values across environments',
         'Monitor Queue configurations',
-        'Compare local and production data side by side',
       ]} />
 
       <H2>Key Features</H2>
@@ -1424,14 +1422,14 @@ function CloudSetupSection() {
     <Section id="cloud-setup">
       <H1>Setup & Authentication</H1>
       <P>
-        Cloud Mode requires a Cloudflare API token and your Account ID to connect.
+        Cloud Mode requires the Studio development server, a Cloudflare API token and the account ID. In the connection dialog, choose the token type that matches its owner. Local inspection does not require a token.
       </P>
 
       <H2>Creating an API Token</H2>
       <Steps items={[
         {
           title: 'Go to Cloudflare Dashboard',
-          content: 'Navigate to My Profile > API Tokens (not the account-level tokens page).',
+          content: 'For a user token, go to My Profile > API Tokens. For an account-owned token, use the account’s API Tokens page.',
         },
         {
           title: 'Create a Custom Token',
@@ -1470,11 +1468,11 @@ function CloudSetupSection() {
       <Steps items={[
         {
           title: 'Click the Cloud button',
-          content: 'In the dashboard header, click the cloud icon or the "Remote" toggle.',
+          content: 'Use the Cloud button in the sidebar of the Studio development server.',
         },
         {
           title: 'Enter your credentials',
-          content: 'Paste your API Token and Account ID.',
+          content: 'Choose the matching token type and enter the account ID and API token. This Studio origin saves credentials in browser storage until you disconnect.',
         },
         {
           title: 'Connect',
@@ -1505,8 +1503,8 @@ function CloudSetupSection() {
           content: 'Create a token with Object Read & Write permissions for the buckets you need.',
         },
         {
-          title: 'Copy the Access Key ID and Secret',
-          content: 'Enter these in the Localflare Cloud Mode settings.',
+          title: 'Copy the Access Key ID',
+          content: 'Enter only the Access Key ID in Cloud Mode settings. Do not enter the secret key. Studio requests temporary credentials for the selected bucket.',
         },
       ]} />
     </Section>
@@ -1759,9 +1757,8 @@ function FAQSection() {
 
       <H3>Can I use Localflare with my production Cloudflare account?</H3>
       <P>
-        Yes! Cloud Mode lets you connect to your live Cloudflare account and browse production D1
-        databases, KV namespaces, R2 buckets, and Queues. Toggle between Local and Remote mode
-        in the dashboard header. You'll need a Cloudflare API token with the appropriate permissions.
+        Only the Studio development server provides the <Link to="/docs/cloud-setup">Cloud Mode connector</Link>.
+        It accesses live resources. Prefer a dedicated test account and limit permissions to the tasks you need.
       </P>
 
       <H3>Does Localflare modify my code?</H3>
