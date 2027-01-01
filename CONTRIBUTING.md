@@ -46,19 +46,31 @@ pnpm build
 4. **Start development**
 
 ```bash
-# Terminal 1: Start the demo app worker and localflare API
-cd demo-app
-pnpm run dev:client
-pnpm run dev:studio
+# Terminal 1: start the seeded Worker, sidecar and Studio
+pnpm playground
 
-# Terminal 2: Start the dashboard
-cd packages/dashboard
-pnpm run dev
+# Terminal 2: rerun the local checks
+pnpm -s playground:check
 ```
 
 5. **Open the dashboard**
 
-Navigate to `http://localhost:5174/d1?port=8787`
+Wait for `Playground ready` and navigate to `http://127.0.0.1:5175`. Keep the launcher running. Ctrl+C stops the processes; a new launch starts with fresh Worker storage.
+
+When adding a binding or feature, add a deterministic fixture to `demo-app/migrations` or `seedFixtures` in `demo-app/scripts/check.mjs`. Add a named check in `checks` that verifies the observable result through the Worker or sidecar, not just a successful send. Use synthetic data, keep checks repeatable, and document any simulated behavior in the playground guide. The runner exits nonzero on failure and prints JSON for coding agents.
+
+### Studio compatibility
+
+Use Node.js 24 and the repository's pnpm version. From the repository root after installing dependencies:
+
+```sh
+pnpm --filter studio-compat exec playwright install chromium
+pnpm test:compat
+```
+
+If Chrome is installed, `PW_CHANNEL=chrome pnpm test:compat` uses it instead. The suite serves the production Studio bundle on `localhost:5174`; leave this port free. It starts the published 0.2.0, 0.3.1, 0.4.2 and 0.5.0 CLIs and the workspace CLI on temporary ports. Each test creates its own Wrangler project, checks persisted data across launch, attach, reload and upgrade, and verifies the app source, config, ignore file and local variables were preserved. Cloud account responses are mocked. No real account, project state or running playground is required.
+
+The website is separate. After installing its [dependencies](www/README.md), run `pnpm --dir www build` then `pnpm --filter studio-compat exec playwright test --config=website.config.mjs` to check prompt copying and mobile docs links.
 
 ### Project Structure
 
@@ -70,6 +82,7 @@ localflare/
 │   ├── core/          # Config parser and shared utilities
 │   └── dashboard/     # React dashboard UI
 ├── demo-app/          # Test application for development
+├── tests/compat/      # Browser regressions against published clients
 └── www/               # Marketing website
 ```
 
@@ -96,9 +109,8 @@ git checkout -b fix/issue-description
 # Build all packages
 pnpm build
 
-# Test with the demo app
-cd demo-app
-pnpm run dev:client
+# Test against the running playground
+pnpm -s playground:check
 
 # Or test with your own Worker project
 cd /path/to/your/worker

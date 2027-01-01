@@ -371,7 +371,7 @@ export function R2Explorer() {
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-kumo-line bg-kumo-tint/30">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-kumo-line bg-kumo-tint/30">
         <div className="flex items-center gap-3">
           <FolderIcon size={20} className="text-r2" />
           <div>
@@ -381,7 +381,7 @@ export function R2Explorer() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="ghost"
             size="sm"

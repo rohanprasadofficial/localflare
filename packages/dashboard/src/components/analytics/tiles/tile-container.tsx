@@ -184,7 +184,7 @@ export function TileContainer({
     setError(null);
 
     // Check if this is a dummy/mock data source (always use mock data for these)
-    const isDummyDataSource = tile.dataSourceId.startsWith('ds-dummy') ||
+    const isDummyDataSource = import.meta.env.MODE === 'playground' || tile.dataSourceId.startsWith('ds-dummy') ||
       dataSource?.name?.toLowerCase().includes('[dummy]') ||
       dataSource?.name?.toLowerCase().includes('(dummy)');
 

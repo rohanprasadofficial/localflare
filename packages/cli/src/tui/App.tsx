@@ -38,13 +38,13 @@ export function App({ workerPort, dashboardUrl, workerName, onExit }: AppProps) 
       {/* Header */}
       <Box
         borderStyle="double"
-        borderColor="cyan"
+        borderColor="#ff601d"
         paddingX={2}
         justifyContent="space-between"
       >
         <Box>
-          <Text bold color="cyan">
-            ⚡ Localflare
+          <Text bold color="#ff601d">
+            ◓ Localflare
           </Text>
           {started ? (
             <Text color="green"> ● Running</Text>
@@ -57,7 +57,7 @@ export function App({ workerPort, dashboardUrl, workerName, onExit }: AppProps) 
         </Box>
         <Box>
           <Text dimColor>
-            Press <Text bold>L</Text> toggle localflare logs | <Text bold>C</Text> clear |{' '}
+            Press <Text bold>L</Text> toggle Localflare logs | <Text bold>C</Text> clear |{' '}
             <Text bold>Q</Text> quit
           </Text>
         </Box>
@@ -69,7 +69,7 @@ export function App({ workerPort, dashboardUrl, workerName, onExit }: AppProps) 
           <Text>
             <Text dimColor>App:</Text> <Text color="cyan">http://localhost:{workerPort}</Text>
             {'  '}
-            <Text dimColor>Dashboard:</Text> <Text color="cyan">{dashboardUrl}</Text>
+            <Text dimColor>Studio:</Text> <Text color="cyan">{dashboardUrl}</Text>
           </Text>
         </Box>
       )}
@@ -98,7 +98,7 @@ export function App({ workerPort, dashboardUrl, workerName, onExit }: AppProps) 
       {/* Footer */}
       <Box paddingX={1} marginTop={1}>
         <Text dimColor>
-          {userLogs.length} user logs | {localflareLogs.length} localflare logs
+          {userLogs.length} Worker logs | {localflareLogs.length} Localflare logs
         </Text>
       </Box>
     </Box>

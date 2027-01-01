@@ -56,7 +56,7 @@ export function createR2Routes() {
           customMetadata: obj.customMetadata,
         })),
         truncated: result.truncated,
-        cursor: result.cursor || undefined,
+        cursor: result.truncated ? result.cursor : undefined,
         delimitedPrefixes: result.delimitedPrefixes,
       })
     } catch (error) {

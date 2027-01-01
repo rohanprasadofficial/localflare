@@ -1,0 +1,106 @@
+.lf-hero { padding: 36px 24px 44px; text-align: center; }
+.lf-diagram { width: min(100%, 590px); display: block; margin: 0 auto 21px; }
+.lf-diagram a { color: var(--soft); }
+.lf-diagram a:hover, .lf-diagram a:focus-visible { color: var(--link); outline: none; }
+.lf-diagram text { font: 500 14px var(--font-mono); fill: currentColor; }
+.lf-diagram > g text { fill: var(--link); font-size: 12px; }
+.lf-diagram .wire, .lf-diagram .node { stroke: var(--wire); stroke-dasharray: 4 4; stroke-width: 1.2; }
+.lf-diagram .port { stroke: var(--wire); fill: var(--paper); }
+.lf-diagram .node { fill: var(--paper); }
+.lf-diagram .signal { stroke: var(--orange); stroke-width: 2; stroke-linecap: round; opacity: 0; }
+.lf-diagram a:is(:hover,:focus-visible) :is(.wire,.node,.port) { stroke: var(--orange); stroke-dasharray: none; }
+.lf-diagram a:is(:hover,:focus-visible) .node { fill: var(--wash); }
+@media (prefers-reduced-motion: no-preference) {
+  .lf-diagram .signal { stroke-dasharray: 18 100; animation: lf-transfer 2.3s ease-in-out 2; }
+  .lf-diagram .outgoing { animation-delay: .95s; }
+  .lf-diagram a:is(:hover,:focus-visible) .signal { animation: lf-transfer .95s ease-out; }
+  .lf-diagram > g use { animation: lf-flare 2.3s ease-out 2; }
+  @keyframes lf-transfer {
+    0% { stroke-dashoffset: 18; opacity: 0; }
+    8%, 36% { opacity: 1; }
+    46%, 100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  @keyframes lf-flare { 0%, 38%, 61%, 100% { opacity: 1; } 45% { opacity: .55; } }
+}
+.lf-hero h1 {
+  max-width: 28ch;
+  margin: 17px auto 16px;
+  font-size: clamp(36px, 5vw, 57px);
+  font-weight: 510;
+  line-height: 1.07;
+  letter-spacing: -.046em;
+  text-wrap: balance;
+}
+.lf-hero p { max-width: 60ch; margin-inline: auto; font-size: 16.5px; text-wrap: balance; }
+@media (min-width: 800px) {
+  .lf-hero h1 span { display: block; }
+}
+.lf-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.lf-section-head { display: flex; align-items: end; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 46px 28px 26px; }
+.lf-home h2 { margin-top: 14px; }
+.lf-workspace { grid-template-columns: 232px minmax(0, 1fr); }
+.lf-sidebar { background: var(--alt); padding: 23px 14px; }
+.lf-project, .lf-bindings button, .lf-caption a, .lf-projects h3 a, .lf-command {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lf-project { font-weight: 550; margin: 0 8px 18px; flex-wrap: wrap; }
+.lf-project span { width: 100%; margin-left: 31px; font-size: 10px; }
+.lf-bindings { display: grid; gap: 3px; }
+.lf-bindings button { padding: 11px 12px; font-size: 14px; color: var(--soft); border: 1px dashed transparent; border-radius: 3px; }
+.lf-bindings button:hover { color: var(--ink); background: var(--paper); }
+.lf-bindings button[aria-pressed=true] { color: var(--link); border-color: var(--orange); background: var(--wash); }
+.lf-view h2 { font-size: 23px; margin: 0; }
+.lf-view code { color: var(--soft); font-size: 12px; }
+.lf-table { margin: 21px 0; overflow-x: auto; border: 1px solid var(--line); }
+.lf-table table { width: 100%; font-size: 14px; text-align: left; white-space: nowrap; }
+.lf-table th, .lf-table td { padding: 11px 16px; }
+.lf-table th { background: var(--alt); color: var(--soft); font-size: 13px; font-weight: 500; }
+.lf-table td { border-top: 1px solid var(--line); }
+.lf-table td:first-child { font-family: var(--font-mono); font-size: .9em; }
+.lf-table :is(th,td):last-child { text-align: right; }
+.lf-status { font-size: .92em; }
+.lf-status::before { content: ""; display: inline-block; margin-right: 7px; width: 6px; height: 6px; border-radius: 50%; background: #38ac76; vertical-align: 2px; }
+.lf-status[data-value=Pending]::before { background: #f2a431; }
+.lf-status[data-value=Refunded]::before, .lf-status[data-value="404"]::before { background: #df6a54; }
+.lf-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 15px; font-size: 14px; }
+.lf-caption a { color: var(--link); flex: none; }
+.lf-projects { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.lf-projects .lf-cell { display: flex; flex-direction: column; align-items: start; }
+.lf-projects .lf-label, .lf-projects a:hover { color: var(--link); }
+.lf-projects h3 { margin: 16px 0 8px; }
+.lf-projects p { font-size: 14px; margin-bottom: 20px; }
+.lf-command { margin-top: auto; justify-content: space-between; width: 100%; font-size: 12px; flex-wrap: wrap; }
+.lf-faq { grid-template-columns: 36% minmax(0, 1fr); border-top: none; }
+.lf-faq h2 { margin-bottom: 18px; }
+.lf-faq .lf-cell { padding-block: 40px; }
+.lf-faq details + details { border-top: 1px solid var(--line); }
+.lf-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 16px; list-style: none; font-weight: 500; }
+.lf-faq summary::-webkit-details-marker { display: none; }
+.lf-faq summary:hover, .lf-faq details[open] svg { color: var(--link); }
+.lf-faq details[open] svg { transform: rotate(45deg); }
+.lf-faq p { padding: 0 20px 18px 0; font-size: 14px; }
+@media (max-width: 800px) {
+  .lf-workspace, .lf-projects, .lf-faq { grid-template-columns: 1fr; }
+  .lf-project span { margin: 0 0 0 auto; width: auto; }
+  .lf-bindings { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .lf-bindings button { justify-content: center; font-size: 13px; padding: 9px 3px; gap: 6px; }
+  .lf-faq .lf-cell { padding-block: 24px; }
+}
+@media (max-width: 640px) {
+  .lf-hero { padding: 30px 13px; }
+  .lf-diagram { margin-bottom: 18px; }
+  .lf-diagram text { font-size: 18px; }
+  .lf-diagram > g text { font-size: 17px; }
+  .lf-hero h1 { font-size: clamp(29px, 7.5vw, 37px); }
+  .lf-hero p { font-size: 15px; }
+  .lf-section-head { padding: 30px 17px 18px; }
+  .lf-view, .lf-sidebar { padding: 16px 11px; }
+  .lf-project { margin-bottom: 10px; }
+  .lf-view h2 { font-size: 18px; }
+  .lf-bindings button { font-size: 12px; gap: 4px; }
+  .lf-table :is(th,td) { padding: 10px 5px; font-size: 11px; }
+  .lf-status::before { display: none; }
+  .lf-caption { flex-direction: column; gap: 10px; font-size: 13px; }
+}

@@ -52,9 +52,10 @@ import type { SortingState } from '@tanstack/react-table'
 
 export function D1Explorer() {
   // State
-  const [selectedDb, setSelectedDb] = useState<string | null>(null)
-  const [selectedTable, setSelectedTable] = useState<string | null>(null)
-  const [sqlQuery, setSqlQuery] = useState('')
+  const playground = import.meta.env.MODE === 'playground'
+  const [selectedDb, setSelectedDb] = useState<string | null>(playground ? 'DB' : null)
+  const [selectedTable, setSelectedTable] = useState<string | null>(playground ? 'users' : null)
+  const [sqlQuery, setSqlQuery] = useState(playground ? 'SELECT * FROM queue_receipts ORDER BY received_at DESC LIMIT 10;' : '')
   const [queryResult, setQueryResult] = useState<D1Row[] | null>(null)
   const [queryError, setQueryError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'data' | 'query' | 'schema'>('data')
@@ -372,7 +373,7 @@ export function D1Explorer() {
         </div>
       </div>
 
-      <div className="flex-1 flex min-h-0">
+      <div className="studio-panels flex-1 flex min-h-0">
         {/* Sidebar */}
         <div className="w-52 border-r border-kumo-line flex flex-col bg-kumo-elevated">
           <div className="px-3 py-2.5 border-b border-kumo-line flex items-center justify-between">
@@ -436,7 +437,7 @@ export function D1Explorer() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'data' | 'query' | 'schema')} className="flex-1 flex flex-col">
-            <div className="border-b border-kumo-line px-4 bg-kumo-elevated flex items-center justify-between">
+            <div className="border-b border-kumo-line px-4 bg-kumo-elevated flex flex-wrap items-center justify-between">
               <TabsList className="h-10 bg-transparent p-0 gap-4">
                 <TabsTrigger value="data" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-10 px-0">
                   <TableIcon size={14} className="mr-1.5" /> Data

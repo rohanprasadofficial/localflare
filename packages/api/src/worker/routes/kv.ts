@@ -49,7 +49,7 @@ export function createKVRoutes() {
           expiration: key.expiration,
           metadata: key.metadata,
         })),
-        cursor: result.cursor || undefined,
+        cursor: result.list_complete ? undefined : result.cursor,
         list_complete: result.list_complete,
       })
     } catch (error) {
@@ -69,9 +69,11 @@ export function createKVRoutes() {
       const type = c.req.query('type') || 'text'
 
       // Get value with metadata
-      const { value, metadata } = await kv.getWithMetadata(key, {
-        type: type === 'json' ? 'json' : type === 'arrayBuffer' ? 'arrayBuffer' : 'text',
-      })
+      const { value, metadata } = await (type === 'json'
+        ? kv.getWithMetadata(key, 'json')
+        : type === 'arrayBuffer'
+          ? kv.getWithMetadata(key, 'arrayBuffer')
+          : kv.getWithMetadata(key, 'text'))
 
       if (value === null) {
         return c.json({ error: 'Key not found' }, 404)

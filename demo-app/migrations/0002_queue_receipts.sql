@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS queue_receipts (
+  id TEXT PRIMARY KEY,
+  payload TEXT NOT NULL,
+  received_at TEXT DEFAULT CURRENT_TIMESTAMP
+);

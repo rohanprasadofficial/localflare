@@ -1,63 +1,99 @@
-import { useEffect, useCallback } from 'react';
-import { Link, useParams, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
-import { WikiSidebar } from '@/components/wiki/wiki-sidebar';
+import { ArrowLeft02Icon, ArrowRight02Icon, Cancel01Icon, Menu01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { WIKI_SECTIONS, pages } from '@/components/wiki/sections';
 import { WikiContent } from '@/components/wiki/wiki-content';
+import './wiki.css';
 
-export function WikiPage() {
-  const { section } = useParams();
-  const location = useLocation();
-  const navigate = useNavigate();
+function DocsNavigation({ active }: { active: string }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const sidebar = useRef<HTMLElement>(null);
+  const current = pages.find(page => page.id === active);
+  const terms = query.toLowerCase().split(/\s+/);
+  const matches = pages.filter(page => terms.every(term =>
+    `${page.group} ${page.title} ${page.id}`.toLowerCase().includes(term)
+  ));
 
-  // URL is the single source of truth
-  const activeSection = section || 'getting-started';
-
-  // Handle section change from sidebar
-  const handleSectionChange = useCallback((newSection: string) => {
-    navigate(`/docs/${newSection}`, { replace: true });
-  }, [navigate]);
-
-  // Handle hash navigation on page load and when hash changes
   useEffect(() => {
-    const hash = location.hash.slice(1);
-    if (hash) {
-      const timer = setTimeout(() => {
-        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-      return () => clearTimeout(timer);
+    const nav = sidebar.current;
+    const link = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (nav && link && (link.offsetTop < nav.scrollTop + 60 || link.offsetTop > nav.scrollTop + nav.clientHeight - 50)) {
+      nav.scrollTop = link.offsetTop - 100;
     }
-  }, [location.hash, activeSection]);
+  }, [active, open]);
 
   return (
-    <div className="fixed inset-0 z-50 flex bg-[#fffaf5] text-zinc-900">
-      {/* Sidebar */}
-      <WikiSidebar
-        activeSection={activeSection}
-        onSectionChange={handleSectionChange}
-      />
+    <aside className="docs-rail" onKeyDown={(event) => {
+      if (event.key === 'Escape') setOpen(false);
+    }}>
+      <button className="docs-menu" aria-expanded={open} aria-controls="topics" onClick={() => setOpen(!open)}>
+        <HugeiconsIcon icon={open ? Cancel01Icon : Menu01Icon} size={17} />
+        {current?.title ?? 'Browse docs'}
+      </button>
+      <nav id="topics" ref={sidebar} aria-label="Documentation" className={open ? 'is-open' : ''}>
+        <label>
+          <HugeiconsIcon icon={Search01Icon} size={16} />
+          <input type="search" aria-label="Find a topic" placeholder="Find a topic" value={query} onChange={event => setQuery(event.target.value)} />
+        </label>
+        {!matches.length && <p role="status">No matching topics</p>}
+        {WIKI_SECTIONS.map(group => {
+          const results = matches.filter(page => page.groupId === group.id);
+          if (!results.length) return null;
+          return (
+            <div key={group.id}>
+              {[group, ...results.filter(page => page.id !== group.id)].map(page => (
+                <Link
+                  key={page.id}
+                  to={`/docs/${page.id}`}
+                  aria-current={active === page.id ? 'page' : undefined}
+                  onClick={() => { setOpen(false); setQuery(''); }}
+                >
+                  {page.id === group.id && <HugeiconsIcon icon={group.icon} size={16} />}
+                  {page.title}
+                </Link>
+              ))}
+            </div>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
 
-      {/* Main content */}
-      <main className="flex-1 overflow-hidden">
-        {/* Header - minimal */}
-        <header className="flex h-12 items-center justify-between px-8 border-b border-zinc-200">
-          <Link
-            to="/"
-            className="flex items-center gap-1.5 text-xs text-zinc-600 transition-colors hover:text-zinc-900"
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={14} strokeWidth={2} />
-            Home
-          </Link>
-          <span className="text-xs text-zinc-600">Localflare Docs</span>
-        </header>
+export function WikiPage() {
+  const { section = 'getting-started' } = useParams();
+  const index = pages.findIndex(page => page.id === section);
+  const page = pages[index];
+  const previous = pages[index - 1];
+  const next = pages[index + 1];
 
-        {/* Content area */}
-        <div className="h-[calc(100%-3rem)] overflow-y-auto">
-          <div className="mx-auto max-w-2xl px-8 py-12">
-            <WikiContent activeSection={activeSection} />
-          </div>
-        </div>
-      </main>
-    </div>
+  return (
+    <main className="lf-frame lf-docs">
+      <title>{`${page?.title ?? 'Page not found'} | Localflare Docs`}</title>
+      <DocsNavigation active={section} />
+      <div className="docs-main">
+        {page ? (
+          <>
+            <div className="docs-trail">
+              <Link to="/docs">Docs</Link> / <Link to={`/docs/${page.groupId}`}>{page.group}</Link>
+            </div>
+            <WikiContent activeSection={section} key={section} />
+            {page.id === page.groupId && (
+              <nav className="docs-related" aria-label="In this section">
+                {pages.filter(item => item.groupId === section && item.id !== section).map(item => (
+                  <Link to={`/docs/${item.id}`} key={item.id}>{item.title}<HugeiconsIcon icon={ArrowRight02Icon} size={16} /></Link>
+                ))}
+              </nav>
+            )}
+            <nav className="docs-pager" aria-label="Adjacent guides">
+              {previous && <Link to={`/docs/${previous.id}`}><span>Previous</span><HugeiconsIcon icon={ArrowLeft02Icon} size={15} />{previous.title}</Link>}
+              {next && <Link to={`/docs/${next.id}`}><span>Next</span>{next.title}<HugeiconsIcon icon={ArrowRight02Icon} size={15} /></Link>}
+            </nav>
+          </>
+        ) : <><h1>Guide not found</h1><Link className="lf-link" to="/docs">Browse the documentation</Link></>}
+      </div>
+    </main>
   );
 }

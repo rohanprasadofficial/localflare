@@ -1,9 +1,8 @@
-# localflare-core
+# Localflare Core
 
-Core configuration parser and utilities for [Localflare](https://www.npmjs.com/package/localflare).
+Wrangler configuration parsing and binding discovery for [Localflare](https://localflare.dev).
 
-[![npm version](https://img.shields.io/npm/v/localflare-core.svg)](https://www.npmjs.com/package/localflare-core)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[npm](https://www.npmjs.com/package/localflare-core) · [Docs](https://localflare.dev/docs/configuration) · [GitHub](https://github.com/rohanprasadofficial/localflare)
 
 ## Overview
 
@@ -33,6 +32,7 @@ import {
 // Find wrangler config in current directory
 const configPath = findWranglerConfig(process.cwd());
 // Returns: ./wrangler.toml, ./wrangler.json, or ./wrangler.jsonc
+if (!configPath) throw new Error('No Wrangler configuration found');
 
 // Parse the configuration
 const config = parseWranglerConfig(configPath);

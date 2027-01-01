@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { StudioMark } from '@/components/layout/StudioMark';
+import { studioPath } from '@/datasources/local/client';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   DashboardSpeed01Icon,
@@ -58,21 +61,16 @@ export function Sidebar({
       {/* Header */}
       <div className="flex h-14 items-center justify-between border-b px-3">
         {!isCollapsed && (
-          <div className="flex items-center gap-2">
-            <svg className="size-7" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect width="100" height="100" rx="20" className="fill-primary"/>
-              <path d="M20 75 L20 45 L32 45 L32 75 Z" fill="white"/>
-              <path d="M38 75 L38 30 L50 30 L50 75 Z" fill="white"/>
-              <path d="M56 75 L56 55 L68 55 L68 75 Z" fill="white"/>
-              <path d="M74 75 L74 20 L86 20 L86 75 Z" fill="white"/>
-            </svg>
-            <span className="text-sm font-semibold">Analytics Explorer</span>
-          </div>
+          <Link to={studioPath("/")} className="flex items-center gap-2" aria-label="Back to Localflare Studio">
+            <StudioMark />
+            <span className="text-sm font-semibold">Localflare Studio</span>
+          </Link>
         )}
         <Button
           variant="ghost"
           size="icon"
           onClick={onToggleCollapse}
+          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className="size-8"
         >
           <HugeiconsIcon
@@ -177,7 +175,9 @@ export function Sidebar({
 
       {/* Footer */}
       <div className="border-t p-2">
-        <button
+        {import.meta.env.MODE === 'playground' ? (
+          <Link to="/" className="studio-tag">{isCollapsed ? 'LF' : 'Mock analytics · Back to Studio'}</Link>
+        ) : <button
           onClick={onSettingsOpen}
           className={cn(
             'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -200,7 +200,7 @@ export function Sidebar({
               )}
             </span>
           )}
-        </button>
+        </button>}
       </div>
     </aside>
   );

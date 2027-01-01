@@ -14,13 +14,13 @@ const STORAGE_KEY_MODE = 'localflare-datasource-mode'
 const STORAGE_KEY_CREDENTIALS = 'localflare-cf-credentials'
 
 function loadMode(): DataSourceMode {
-  if (typeof window === 'undefined') return 'local'
+  if (typeof window === 'undefined' || import.meta.env.MODE === 'playground') return 'local'
   const stored = localStorage.getItem(STORAGE_KEY_MODE)
   return stored === 'remote' ? 'remote' : 'local'
 }
 
 function loadCredentials(): CloudflareCredentials | null {
-  if (typeof window === 'undefined') return null
+  if (typeof window === 'undefined' || import.meta.env.MODE === 'playground') return null
   try {
     const stored = localStorage.getItem(STORAGE_KEY_CREDENTIALS)
     if (!stored) return null
@@ -49,10 +49,12 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
   const [credentials, setCredentialsState] = useState<CloudflareCredentials | null>(loadCredentials)
 
   useEffect(() => {
+    if (import.meta.env.MODE === 'playground') return
     localStorage.setItem(STORAGE_KEY_MODE, mode)
   }, [mode])
 
   useEffect(() => {
+    if (import.meta.env.MODE === 'playground') return
     if (credentials) {
       localStorage.setItem(STORAGE_KEY_CREDENTIALS, JSON.stringify(credentials))
     } else {

@@ -92,9 +92,6 @@ export function NetworkInspector() {
       }
     })
 
-    eventSource.onerror = () => {
-      setTimeout(connect, 2000)
-    }
   }, [isPaused])
 
   useEffect(() => {
@@ -167,7 +164,7 @@ export function NetworkInspector() {
         <h1 className="text-2xl font-semibold text-kumo-default">Network Inspector</h1>
         <p className="text-sm text-kumo-strong mt-1">Monitor HTTP requests to your worker</p>
 
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button
             variant={isPaused ? "primary" : "secondary"}
             size="sm"
@@ -187,7 +184,7 @@ export function NetworkInspector() {
             Clear
           </Button>
 
-          <div className="flex-1">
+          <div className="min-w-32 flex-1">
             <input
               type="text"
               placeholder="Filter requests..."
@@ -217,7 +214,7 @@ export function NetworkInspector() {
         {/* Request list */}
         <div className={cn(
           "border-r border-kumo-line overflow-hidden flex flex-col",
-          selectedRequest ? "w-1/2" : "w-full"
+          selectedRequest ? "hidden md:flex md:w-1/2" : "w-full"
         )}>
           <ScrollArea ref={scrollRef} className="flex-1">
             <div className="text-sm">
@@ -292,9 +289,9 @@ export function NetworkInspector() {
 
         {/* Request details */}
         {selectedRequest && (
-          <div className="w-1/2 flex flex-col min-h-0">
+          <div className="w-full md:w-1/2 flex flex-col min-h-0">
             <div className="p-3 border-b border-kumo-line flex items-center justify-between bg-kumo-tint/30">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap min-w-0 items-center gap-2">
                 <Badge className={cn("text-xs font-mono", methodColors[selectedRequest.method] || methodColors.GET)}>
                   {selectedRequest.method}
                 </Badge>

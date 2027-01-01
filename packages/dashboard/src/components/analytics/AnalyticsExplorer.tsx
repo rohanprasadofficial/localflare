@@ -302,13 +302,15 @@ export function AnalyticsExplorer() {
         itemName={deleteState.name}
       />
 
-      <DataSourceModal
-        isOpen={dataSourceModal.isOpen}
-        onClose={() => setDataSourceModal({ isOpen: false, mode: 'create', id: null })}
-        onSave={handleDataSourceSave}
-        dataSource={currentDataSource}
-        mode={dataSourceModal.mode}
-      />
+      {dataSourceModal.isOpen && (
+        <DataSourceModal
+          isOpen
+          onClose={() => setDataSourceModal({ isOpen: false, mode: 'create', id: null })}
+          onSave={handleDataSourceSave}
+          dataSource={currentDataSource}
+          mode={dataSourceModal.mode}
+        />
+      )}
 
       <TileEditorModal
         isOpen={tileModal.isOpen}

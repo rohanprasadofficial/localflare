@@ -207,9 +207,12 @@ importers:
       '@faker-js/faker':
         specifier: ^10.1.0
         version: 10.1.0
-      '@fontsource-variable/figtree':
-        specifier: ^5.2.10
-        version: 5.2.10
+      '@fontsource-variable/geist':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource-variable/geist-mono':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@hugeicons/core-free-icons':
         specifier: ^3.1.0
         version: 3.1.1
@@ -325,6 +328,27 @@ importers:
       wrangler:
         specifier: ^3.99.0
         version: 3.114.16(@cloudflare/workers-types@4.20251228.0)
+
+  tests/compat:
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.66.1
+        version: 1.66.1
+      concurrently:
+        specifier: ^9.1.2
+        version: 9.2.1
+      localflare-020:
+        specifier: npm:localflare@0.2.0
+        version: localflare@0.2.0(@types/react@19.2.7)
+      localflare-031:
+        specifier: npm:localflare@0.3.1
+        version: localflare@0.3.1(@types/react@19.2.7)
+      localflare-042:
+        specifier: npm:localflare@0.4.2
+        version: localflare@0.4.2(@types/react@19.2.7)
+      localflare-050:
+        specifier: npm:localflare@0.5.0
+        version: localflare@0.5.0(@types/react@19.2.7)
 
 packages:
 
@@ -1236,8 +1260,11 @@ packages:
   '@floating-ui/utils@0.2.10':
     resolution: {integrity: sha512-aGTxbpbg8/b5JfU1HXSrbH3wXZuLPJcNEcZQFMxLs3oSzgtVu6nFPkbbGGUvBcUjKV2YyB9Wxxabo+HEH9tcRQ==}
 
-  '@fontsource-variable/figtree@5.2.10':
-    resolution: {integrity: sha512-a5Gumbpy3mdd+Yg31g6Qb7CmjYbrfyutJa3bWfP5q8A4GclIOwX7mI+ZuSHsJnw/mHvW6r9oh1AHJcJTIxK4JA==}
+  '@fontsource-variable/geist-mono@6.0.2':
+    resolution: {integrity: sha512-RP9ishAvx0A6oybL9Xw+r/BmeQH7uxGfstap9KNO9UkXc4Ces+yRRoO8vW+GgFl3juKSOE0rqUGarwi07ymJPw==}
+
+  '@fontsource-variable/geist@6.0.2':
+    resolution: {integrity: sha512-3yIXCMJPy8zaLUpfw8CryHR5iM+QsVJ56BkYwpU603p3d/9m8IigayEo14uWswYzgs13+pZ3Z22BHyWCj/AdXA==}
 
   '@hugeicons/core-free-icons@3.1.1':
     resolution: {integrity: sha512-UpS2lUQFi5sKyJSWwM6rO+BnPLvVz1gsyCpPHeZyVuZqi89YH8ksliza4cwaODqKOZyeXmG8juo1ty4QtQofkg==}
@@ -1389,6 +1416,11 @@ packages:
     peerDependencies:
       react: '>= 16.8'
       react-dom: '>= 16.8'
+
+  '@playwright/test@1.66.1':
+    resolution: {integrity: sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   '@poppinss/colors@4.1.6':
     resolution: {integrity: sha512-H9xkIdFswbS8n1d6vmRd8+c10t2Qe+rZITbbDHHkQixH5+2x1FDGmi/0K+WgWiqQFKPSlIYB7jlH6Kpfn6Fleg==}
@@ -2656,6 +2688,46 @@ packages:
     resolution: {integrity: sha512-IXO6OCs9yg8tMKzfPZ1YmheJbZCiEsnBdcB03l0OcfK9prKnJb96siuHCr5Fl37/yo9DnKU+TLpxzTUspw9shg==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
+  localflare-api@0.2.0:
+    resolution: {integrity: sha512-YGyL3ub4aVK6wWqrOseWLEWW5JxJBtph0xS5YMMzC9jTvmEhuLNRxwNjxz74iYzGyx1j0iofm8rZtsg8qmPhnQ==}
+
+  localflare-api@0.3.1:
+    resolution: {integrity: sha512-luuwzjQzm7UiyfpAkNigOTqZbpHYug1gNwk4WEmIHzbxGO1NnbkyBhFJKuG2KJ8OMiCtkC3P7FCdoKBBPm6gsQ==}
+
+  localflare-api@0.4.2:
+    resolution: {integrity: sha512-DJl6XiZL+lEftzske14vNdspcLnIKfx0BZmdxNwkRRRtlmXQumLIfCJnCMaWJFLJsAEPQGOWqbEJpT9hIO73RQ==}
+
+  localflare-api@0.5.0:
+    resolution: {integrity: sha512-ShQ8xmtheouXm2VkD9q68XDmPJrQDwzALOF0z7YNKSYwXdhYtVWIt1Rhd6xq3PG/foI3u8qAMMk0Gc8tdojmzw==}
+
+  localflare-core@0.2.0:
+    resolution: {integrity: sha512-QQnPIkj1SW1oPRJnBal/I1J7Aeau17wnDOy/gSFRKnvk/jlhGhFPBNhvFRc5Lz4wuLUlgD8V9Q9c9L4W/qkIzw==}
+
+  localflare-core@0.3.1:
+    resolution: {integrity: sha512-w8LHqS+pSFMqlHMmqAjqbhCDMiW4rQ8nuoiLoLVW8kNCOSOX66/fZuzXkghpQe0oUwJ7UOd20LUGRjCw0JELvQ==}
+
+  localflare-core@0.4.2:
+    resolution: {integrity: sha512-0CWsePqVSHpjmCQC98YJk9hgvGiZFucish7ilIiktfg6zDt/AsyIu4sWUr7T6TioCHoT6B9jYa7fnFungImCNw==}
+
+  localflare-core@0.5.0:
+    resolution: {integrity: sha512-FfioetNdoRCWsWqITOMxuwtrkH6ENBC1H8nUoyevoW/Q15C913NTA070Eh0ZyYRsUq58M93WcthHhMRCjUvYVw==}
+
+  localflare@0.2.0:
+    resolution: {integrity: sha512-w84xvlp2XJBck+kvjr7mLQO20L3WohC1fPb+jGLpcksXAgNs1DUQuF3MdGw3YSjfFMjYV71jmRrT/GoYJ1bUNA==}
+    hasBin: true
+
+  localflare@0.3.1:
+    resolution: {integrity: sha512-ps9NYJhhNVZ+mLkjaXkWV5VmnBXtNm8vlSVHUfgHmFhn9tmDdogR8T2s77A1/Eu7gqnMsM9V/PkOqWkKD159tw==}
+    hasBin: true
+
+  localflare@0.4.2:
+    resolution: {integrity: sha512-ZyxL/IzoYQb8MDA9k9L2eYSgyc7nX1zz8fDN+czHrVISL7UoIZfFd/lgbmomwjAHtghz+4Ki5bqP2ZnRY0meng==}
+    hasBin: true
+
+  localflare@0.5.0:
+    resolution: {integrity: sha512-2317ZXSToST7Qm+cBp/SX2sq0m3aWk9FxymygiG4QMo8ToCCgRsEu3LguHvH6V+/Zbj2vmcZ2JyWioH1tu+4wg==}
+    hasBin: true
+
   lodash@4.17.23:
     resolution: {integrity: sha512-LgVTMpQtIopCi79SJeDiP0TfWi5CNEc/L/aRdTh3yIvmZXTnheWpKjSZhnvMl8iXbC1tFg9gdHHDMLoV7CnG+w==}
 
@@ -2775,6 +2847,16 @@ packages:
 
   pkg-types@1.3.1:
     resolution: {integrity: sha512-/Jm5M4RvtBFVkKWRu2BLUTNP8/M2a+UwuAX+ae4770q1qVGtfjG+WTCupoZixokjmHiry8uI+dlY8KXYV5HVVQ==}
+
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.66.1:
+    resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   postcss-load-config@6.0.1:
     resolution: {integrity: sha512-oPtTM4oerL+UXmx+93ytZVN82RrlY/wPUV8IeDxFrzIjXOLF1pN+EmKPLbubvKHT2HC20xXsCAH2Z+CKV6Oz/g==}
@@ -2928,6 +3010,7 @@ packages:
   recharts@2.15.4:
     resolution: {integrity: sha512-UT/q6fwS3c1dHbXv2uFgYJ9BMFHu3fwnd7AYZaEQhXuYQ4hgsxLvsUXzGdKeZrW5xopzDCvuA2N41WJ88I7zIw==}
     engines: {node: '>=14'}
+    deprecated: 1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide
     peerDependencies:
       react: ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -3185,6 +3268,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-fest@4.41.0:
     resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
@@ -4023,7 +4107,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.10': {}
 
-  '@fontsource-variable/figtree@5.2.10': {}
+  '@fontsource-variable/geist-mono@6.0.2': {}
+
+  '@fontsource-variable/geist@6.0.2': {}
 
   '@hugeicons/core-free-icons@3.1.1': {}
 
@@ -4146,6 +4232,10 @@ snapshots:
     dependencies:
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
+
+  '@playwright/test@1.66.1':
+    dependencies:
+      playwright: 1.66.1
 
   '@poppinss/colors@4.1.6':
     dependencies:
@@ -5338,6 +5428,106 @@ snapshots:
 
   load-tsconfig@0.2.5: {}
 
+  localflare-api@0.2.0:
+    dependencies:
+      hono: 4.11.3
+
+  localflare-api@0.3.1:
+    dependencies:
+      hono: 4.11.3
+
+  localflare-api@0.4.2:
+    dependencies:
+      hono: 4.11.3
+
+  localflare-api@0.5.0:
+    dependencies:
+      hono: 4.11.3
+
+  localflare-core@0.2.0:
+    dependencies:
+      tiny-jsonc: 1.0.2
+      toml: 3.0.0
+
+  localflare-core@0.3.1:
+    dependencies:
+      tiny-jsonc: 1.0.2
+      toml: 3.0.0
+
+  localflare-core@0.4.2:
+    dependencies:
+      tiny-jsonc: 1.0.2
+      toml: 3.0.0
+
+  localflare-core@0.5.0:
+    dependencies:
+      tiny-jsonc: 1.0.2
+      toml: 3.0.0
+
+  localflare@0.2.0(@types/react@19.2.7):
+    dependencies:
+      cac: 6.7.14
+      ink: 6.6.0(@types/react@19.2.7)(react@19.2.3)
+      ink-spinner: 5.0.0(ink@6.6.0(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
+      localflare-api: 0.2.0
+      localflare-core: 0.2.0
+      open: 10.2.0
+      picocolors: 1.1.1
+      react: 19.2.3
+    transitivePeerDependencies:
+      - '@types/react'
+      - bufferutil
+      - react-devtools-core
+      - utf-8-validate
+
+  localflare@0.3.1(@types/react@19.2.7):
+    dependencies:
+      cac: 6.7.14
+      ink: 6.6.0(@types/react@19.2.7)(react@19.2.3)
+      ink-spinner: 5.0.0(ink@6.6.0(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
+      localflare-api: 0.3.1
+      localflare-core: 0.3.1
+      open: 10.2.0
+      picocolors: 1.1.1
+      react: 19.2.3
+    transitivePeerDependencies:
+      - '@types/react'
+      - bufferutil
+      - react-devtools-core
+      - utf-8-validate
+
+  localflare@0.4.2(@types/react@19.2.7):
+    dependencies:
+      cac: 6.7.14
+      ink: 6.6.0(@types/react@19.2.7)(react@19.2.3)
+      ink-spinner: 5.0.0(ink@6.6.0(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
+      localflare-api: 0.4.2
+      localflare-core: 0.4.2
+      open: 10.2.0
+      picocolors: 1.1.1
+      react: 19.2.3
+    transitivePeerDependencies:
+      - '@types/react'
+      - bufferutil
+      - react-devtools-core
+      - utf-8-validate
+
+  localflare@0.5.0(@types/react@19.2.7):
+    dependencies:
+      cac: 6.7.14
+      ink: 6.6.0(@types/react@19.2.7)(react@19.2.3)
+      ink-spinner: 5.0.0(ink@6.6.0(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
+      localflare-api: 0.5.0
+      localflare-core: 0.5.0
+      open: 10.2.0
+      picocolors: 1.1.1
+      react: 19.2.3
+    transitivePeerDependencies:
+      - '@types/react'
+      - bufferutil
+      - react-devtools-core
+      - utf-8-validate
+
   lodash@4.17.23: {}
 
   loose-envify@1.4.0:
@@ -5466,6 +5656,12 @@ snapshots:
       confbox: 0.1.8
       mlly: 1.8.0
       pathe: 2.0.3
+
+  playwright-core@1.66.1: {}
+
+  playwright@1.66.1:
+    dependencies:
+      playwright-core: 1.66.1
 
   postcss-load-config@6.0.1(jiti@2.6.1)(postcss@8.5.6):
     dependencies:

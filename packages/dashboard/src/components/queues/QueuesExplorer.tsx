@@ -14,7 +14,8 @@ import { DataTableLoading } from "@/components/ui/data-table"
 import { cn } from "@cloudflare/kumo"
 
 export function QueuesExplorer() {
-  const [selectedQueue, setSelectedQueue] = useState<string | null>(null)
+  const playground = import.meta.env.MODE === 'playground'
+  const [selectedQueue, setSelectedQueue] = useState<string | null>(playground ? 'TASKS' : null)
   const [messageInput, setMessageInput] = useState('{\n  "type": "task",\n  "data": "hello"\n}')
   const [sendStatus, setSendStatus] = useState<{ type: 'success' | 'error' | null; message: string }>({ type: null, message: '' })
 
@@ -31,7 +32,7 @@ export function QueuesExplorer() {
       return ds.queues.sendMessage(binding, message)
     },
     onSuccess: () => {
-      setSendStatus({ type: 'success', message: 'Message sent! Check your terminal for consumer output.' })
+      setSendStatus({ type: 'success', message: playground ? 'Sent. Check DB → queue_receipts in D1 for delivery.' : 'Message sent! Check your terminal for consumer output.' })
       setTimeout(() => setSendStatus({ type: null, message: '' }), 5000)
     },
     onError: (error: Error) => {
@@ -101,7 +102,7 @@ export function QueuesExplorer() {
         </div>
       </div>
 
-      <div className="flex-1 flex min-h-0">
+      <div className="studio-panels flex-1 flex min-h-0">
         {/* Queue List */}
         <div className="w-64 border-r border-kumo-line flex flex-col bg-kumo-tint/30">
           <div className="p-3 border-b border-kumo-line">
@@ -187,11 +188,11 @@ export function QueuesExplorer() {
                       />
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <button
                         onClick={handleSendMessage}
                         disabled={sendMutation.isPending}
-                        className="px-4 py-2 bg-queues text-white text-sm font-medium rounded-md hover:bg-queues/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="studio-button disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {sendMutation.isPending ? (
                           <>
@@ -223,18 +224,16 @@ export function QueuesExplorer() {
                   </div>
                 </div>
 
-                {/* How it works info */}
-                <div className="p-4 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                <div className="p-4 border border-kumo-line bg-kumo-elevated">
                   <div className="flex items-start gap-3">
-                    <InfoIcon size={20} className="text-blue-500 mt-0.5" />
+                    <InfoIcon size={20} className="text-kumo-brand shrink-0 mt-0.5" />
                     <div className="space-y-2 text-sm">
-                      <p className="font-medium text-blue-600">How Cloudflare Queues Work</p>
-                      <ol className="list-decimal list-inside space-y-1 text-blue-600/80">
-                        <li><strong>Producer</strong> sends messages to the queue</li>
-                        <li><strong>Queue</strong> holds messages until consumed</li>
-                        <li><strong>Consumer</strong> receives batches and processes them</li>
-                        <li><strong>Output</strong> appears in your <code className="bg-blue-500/20 px-1 rounded">terminal logs</code></li>
-                      </ol>
+                      <p className="font-medium">Verify delivery</p>
+                      <p className="text-kumo-strong">
+                        Sending confirms the producer accepted your message. {playground
+                          ? <>Open D1 and run the sample SQL query to see the receipt in <code>queue_receipts</code>.</>
+                          : 'Check the consumer logs or its stored result to confirm processing.'}
+                      </p>
                     </div>
                   </div>
                 </div>

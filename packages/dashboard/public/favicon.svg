@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <circle cx="50" cy="50" r="45" fill="#f6821f"/>
-  <path d="M30 50 L45 65 L70 35" stroke="white" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>:root{color:#242321}@media(prefers-color-scheme:dark){:root{color:#faf5ed}}</style>
+  <g id="mark">
+    <path fill="#ff601d" d="M2 19a14 14 0 0 1 28 0Z"/>
+    <path fill="currentColor" d="M2 22h28v5H2z"/>
+  </g>
 </svg>

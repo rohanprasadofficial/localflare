@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { NavLink } from "react-router-dom"
 import {
   DatabaseIcon,
@@ -15,15 +15,16 @@ import {
   SunIcon,
   MoonIcon,
   CaretDownIcon,
+  BookOpenIcon,
   type Icon,
 } from "@phosphor-icons/react"
-import { Surface, Tooltip, Button, cn } from "@cloudflare/kumo"
+import { Surface, Button, cn } from "@cloudflare/kumo"
 import { useBindings } from "@/hooks"
 import { useMode } from "@/datasources"
 import { useTheme } from "@/components/layout/ThemeProvider"
 import { ModeToggle } from "./ModeToggle"
-
-type ConnectionStatus = "connected" | "connecting" | "disconnected"
+import { localPort, studioPath } from "@/datasources/local/client"
+import { StudioMark } from "./StudioMark"
 
 interface NavItem {
   icon: Icon
@@ -66,8 +67,7 @@ const navGroups: NavGroup[] = [
 ]
 
 export function Sidebar() {
-  const [isCollapsed, setIsCollapsed] = useState(false)
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting")
+  const [isCollapsed, setIsCollapsed] = useState(() => window.matchMedia("(max-width: 760px)").matches)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(navGroups.map((g) => [g.title, g.defaultOpen ?? true]))
   )
@@ -76,11 +76,7 @@ export function Sidebar() {
 
   const { data: bindings, isError, isLoading } = useBindings()
 
-  useEffect(() => {
-    if (isLoading) setConnectionStatus("connecting")
-    else if (isError) setConnectionStatus("disconnected")
-    else if (bindings) setConnectionStatus("connected")
-  }, [isLoading, isError, bindings])
+  const connectionStatus = isLoading ? "connecting" : isError ? "disconnected" : "connected"
 
   const toggleGroup = (title: string) => {
     setOpenGroups((prev) => ({ ...prev, [title]: !prev[title] }))
@@ -91,29 +87,16 @@ export function Sidebar() {
       as="aside"
       data-sidebar-open={!isCollapsed}
       className={cn(
-        "flex h-screen flex-col border-r border-kumo-line bg-kumo-base transition-all duration-200",
-        isCollapsed ? "w-14" : "w-56"
+        "studio-side flex shrink-0 flex-col border-r border-kumo-line bg-kumo-base",
+        isCollapsed ? "w-14" : "w-60"
       )}
     >
       {/* Header */}
-      <div className="flex h-12 items-center border-b border-kumo-line px-3">
+      <div className="flex h-16 shrink-0 items-center border-b border-kumo-line px-3">
         {!isCollapsed && (
-          <NavLink to="/" className="flex items-center gap-2 min-w-0">
-            <svg
-              className="size-6 shrink-0"
-              viewBox="0 0 100 100"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <rect width="100" height="100" rx="20" className="fill-[#f6821f]" />
-              <path d="M20 75 L20 45 L32 45 L32 75 Z" fill="white" />
-              <path d="M38 75 L38 30 L50 30 L50 75 Z" fill="white" />
-              <path d="M56 75 L56 55 L68 55 L68 75 Z" fill="white" />
-              <path d="M74 75 L74 20 L86 20 L86 75 Z" fill="white" />
-            </svg>
-            <span className="text-sm font-semibold text-kumo-default truncate">
-              {bindings?.name ?? "Localflare"}
-            </span>
+          <NavLink to={studioPath("/")} className="flex items-center gap-2 font-semibold tracking-tight">
+            <StudioMark />
+            Localflare <span className="text-kumo-strong font-normal">Studio</span>
           </NavLink>
         )}
         <div className={cn("ml-auto", isCollapsed && "mx-auto")}>
@@ -131,13 +114,19 @@ export function Sidebar() {
 
       {/* Mode Toggle */}
       {!isCollapsed && (
-        <div className="flex items-center justify-center border-b border-kumo-line px-3 py-2">
-          <ModeToggle />
+        <div className="px-4 py-4 border-b border-kumo-line">
+          <div className="studio-label mb-1">Project</div>
+          <div className="mb-3 truncate font-mono text-sm">{bindings?.name ?? "No project"}</div>
+          {import.meta.env.MODE === 'playground'
+            ? <span className="studio-tag">Local playground</span>
+            : <ModeToggle />}
         </div>
       )}
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-2">
+      <nav className="flex-1 overflow-y-auto py-3" aria-label="Studio" onClick={event => {
+        if ((event.target as Element).closest('a') && window.matchMedia("(max-width: 760px)").matches) setIsCollapsed(true)
+      }}>
         {/* Home */}
         <div className="px-2">
           <SidebarLink
@@ -155,7 +144,8 @@ export function Sidebar() {
             {!isCollapsed && (
               <button
                 onClick={() => toggleGroup(group.title)}
-                className="flex w-full items-center justify-between px-4 py-1 text-[11px] font-medium text-kumo-subtle uppercase tracking-wider hover:text-kumo-default transition-colors"
+                className="studio-label flex w-full items-center justify-between px-4 py-1.5"
+                aria-expanded={openGroups[group.title]}
               >
                 {group.title}
                 <CaretDownIcon
@@ -195,6 +185,9 @@ export function Sidebar() {
       </nav>
 
       {/* Footer */}
+      <a className="studio-help" href="https://localflare.dev/docs" target="_blank" rel="noreferrer" aria-label="Documentation">
+        <BookOpenIcon size={16} />{!isCollapsed && "Documentation"}
+      </a>
       <div className="border-t border-kumo-line p-2">
         <div className={cn("flex items-center gap-2", isCollapsed ? "justify-center" : "px-2")}>
           <span
@@ -208,23 +201,21 @@ export function Sidebar() {
           {!isCollapsed && (
             <span className="flex-1 text-[11px] text-kumo-subtle truncate">
               {connectionStatus === "connected" && (
-                dsMode === 'remote' ? 'Remote' : `Port ${new URLSearchParams(window.location.search).get("port") || "8787"}`
+                dsMode === 'remote' ? 'Remote' : `localhost:${localPort}`
               )}
               {connectionStatus === "connecting" && "Connecting..."}
               {connectionStatus === "disconnected" && "Disconnected"}
             </span>
           )}
-          <Tooltip content={themeMode === "light" ? "Dark mode" : "Light mode"} side="right">
-            <Button
-              variant="ghost"
-              shape="square"
-              size="xs"
-              aria-label={themeMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
-              onClick={toggle}
-            >
-              {themeMode === "light" ? <MoonIcon size={14} /> : <SunIcon size={14} />}
-            </Button>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            shape="square"
+            size="xs"
+            aria-label={themeMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
+            onClick={toggle}
+          >
+            {themeMode === "light" ? <MoonIcon size={14} /> : <SunIcon size={14} />}
+          </Button>
         </div>
       </div>
     </Surface>
@@ -240,13 +231,15 @@ interface SidebarLinkProps {
 }
 
 function SidebarLink({ to, end, icon: IconComponent, label, isCollapsed }: SidebarLinkProps) {
-  const link = (
+  return (
     <NavLink
-      to={to}
+      to={studioPath(to)}
+      aria-label={label}
+      title={isCollapsed ? label : undefined}
       end={end}
       className={({ isActive }) =>
         cn(
-          "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
+          "studio-nav-link flex items-center gap-2.5 px-2.5 py-2 text-[13px] transition-colors",
           isCollapsed && "justify-center px-2",
           isActive
             ? "bg-kumo-tint text-kumo-default font-medium"
@@ -258,14 +251,4 @@ function SidebarLink({ to, end, icon: IconComponent, label, isCollapsed }: Sideb
       {!isCollapsed && <span className="truncate">{label}</span>}
     </NavLink>
   )
-
-  if (isCollapsed) {
-    return (
-      <Tooltip content={label} side="right">
-        {link}
-      </Tooltip>
-    )
-  }
-
-  return link
 }

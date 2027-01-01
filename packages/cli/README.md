@@ -1,128 +1,69 @@
-# Localflare
+# Localflare CLI
 
-Local development dashboard for Cloudflare Workers. Visualize and interact with your D1 databases, KV namespaces, R2 buckets, Durable Objects, and Queues during development.
+**Local development and testing for Cloudflare Workers.**
 
-[![npm version](https://img.shields.io/npm/v/localflare.svg)](https://www.npmjs.com/package/localflare)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+Start a Worker and inspect its bindings in [Localflare Studio](https://studio.localflare.dev), or attach alongside an existing local dev server.
 
-## Features
+[Website](https://localflare.dev) · [Docs](https://localflare.dev/docs) · [GitHub](https://github.com/rohanprasadofficial/localflare) · [Agent guide](https://github.com/rohanprasadofficial/localflare/blob/main/www/public/llms.txt)
 
-- **D1 Database Explorer** - Browse tables, run SQL queries, edit data
-- **KV Browser** - View, edit, and delete key-value pairs
-- **R2 File Manager** - Upload, download, and manage objects
-- **Queue Inspector** - Send test messages to queues
-- **Durable Objects** - View and interact with DO instances
-- **Zero Config** - Reads your `wrangler.toml` automatically
-- **Framework Agnostic** - Works with any framework
+## Quick start
 
-## Installation
+From a Worker project with `wrangler.toml`, `wrangler.json` or `wrangler.jsonc`:
 
-```bash
-npm install -g localflare
-# or
-pnpm add -g localflare
-# or
+```sh
 npx localflare
 ```
 
-## Usage
+The CLI starts Wrangler, runs the Localflare API alongside your Worker, and opens Studio. Your app and API share port `8787` by default. Use the printed Studio URL if you change the port.
 
-Navigate to your Cloudflare Worker project directory and run:
+To install the CLI globally, run `npm install -g localflare` or `pnpm add -g localflare`. You can then use `localflare` directly.
 
-```bash
-localflare
+## Attach mode
+
+If your framework already runs a Wrangler-compatible dev server, keep it running and use a second terminal:
+
+```sh
+npx localflare attach
 ```
 
-This will:
-1. Detect your `wrangler.toml` configuration
-2. Start your worker at `http://localhost:8787`
-3. Open the dashboard at `https://studio.localflare.dev`
+The API starts separately on port `8788`. D1, KV and R2 must use the same persistence directory as the app. Sharing disk state doesn't guarantee shared request traffic or queue consumers.
 
-### Options
-
-```bash
-localflare [configPath] [options]
-
-Options:
-  -p, --port <port>  Worker port (default: 8787)
-  -v, --verbose      Verbose output
-  --no-open          Don't open browser automatically
-  --no-tui           Disable TUI, use simple console output
-  --dev              Open local dashboard instead of studio.localflare.dev
-  -h, --help         Display help
-  --version          Display version
+```sh
+# Example: from apps/web when the app uses the workspace root
+npx localflare attach --persist-to ../../.wrangler/state
 ```
 
-### Pass Wrangler Options
+## Options
 
-Use `--` to pass options directly to wrangler:
-
-```bash
-# Use a specific environment
-localflare -- --env staging
-
-# Set environment variables
-localflare -- --var API_KEY:secret
-
-# Combine options
-localflare --port 9000 -- --env production
+```text
+localflare [configPath] [options] [-- wrangler-options]
+localflare attach [configPath] [options]
 ```
 
-### Examples
+| Option | Purpose |
+| --- | --- |
+| `-p, --port <number>` | App port in default mode or API port in attach mode. |
+| `--persist-to <path>` | Override `.wrangler/state`. Relative paths start at the working directory. |
+| `--no-open` | Print the Studio URL without opening the browser. |
+| `--dev` | Use a separately running Studio dev server on `localhost:5174`. |
+| `-v, --verbose` | Show additional Wrangler output in default mode. |
+| `--no-tui` | Use plain output in default mode. |
+| `-h, --help` | Show command help. |
 
-```bash
-# Use default settings
-localflare
+## Local checks with an agent
 
-# Custom port
-localflare --port 9000
+For a standard Wrangler project without a running server:
 
-# With custom config path
-localflare ./custom/wrangler.toml
-
-# Verbose output, don't open browser
-localflare --verbose --no-open
+```sh
+npx localflare --no-open --no-tui -- --local
 ```
 
-## How It Works
+Pass Localflare options **before** `--`. In default mode, the remaining arguments go to Wrangler. `--local` disables remote binding connections, not outbound requests from your code. Review targets before sending requests or changing data.
 
-Localflare uses a sidecar architecture - it runs an API worker alongside your worker in the same wrangler process. Both workers share the exact same binding instances.
+Verify that `/__localflare/health` on the printed port returns JSON. Check the Worker name and binding names before running the project's local smoke test. Don't share raw binding responses or secrets with an agent.
 
-```
-Single wrangler dev Process
-├── Your Worker (http://localhost:8787)
-│   └── Your application code unchanged
-├── Localflare API Worker
-│   └── Dashboard API (/__localflare/*)
-└── Shared Bindings
-    ├── D1, KV, R2, Queues, DO
-    └── Same instances, same data
-```
-
-This means:
-- **Your code stays untouched** - No modifications needed
-- **Real bindings** - Not mocks, actual working instances
-- **Queue messages work** - Send messages your consumer receives
-
-## Supported Bindings
-
-| Binding | Support | Dashboard Features |
-|---------|---------|-------------------|
-| D1 | ✅ Full | SQL editor, table browser, data CRUD |
-| KV | ✅ Full | Key browser, value editor, bulk operations |
-| R2 | ✅ Full | File browser, upload/download, metadata |
-| Durable Objects | ✅ Full | Instance listing, state inspection |
-| Queues | ✅ Full | Message viewer, send test messages |
-| Service Bindings | ✅ Full | Automatic proxying |
-
-## Related Packages
-
-| Package | Description |
-|---------|-------------|
-| [`localflare-api`](https://www.npmjs.com/package/localflare-api) | API worker for the dashboard |
-| [`localflare-core`](https://www.npmjs.com/package/localflare-core) | Config parsing utilities |
-| [`localflare-dashboard`](https://www.npmjs.com/package/localflare-dashboard) | React dashboard UI |
+For a disposable example, try the [repository playground](https://github.com/rohanprasadofficial/localflare#development). If your project uses only `cloudflare.config.ts`, use [Local Explorer](https://developers.cloudflare.com/workers/local-development/local-explorer/) with `cf dev` instead.
 
 ## License
 
-MIT
+[MIT](https://github.com/rohanprasadofficial/localflare/blob/main/LICENSE)

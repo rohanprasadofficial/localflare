@@ -233,8 +233,8 @@ function PaginationControls({
   const endRow = Math.min((pageIndex + 1) * pageSize, totalRows)
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t border-kumo-line bg-kumo-tint/30">
-      <div className="flex items-center gap-2 text-xs text-kumo-strong">
+    <div className="flex flex-wrap gap-2 items-center justify-between px-4 py-3 border-t border-kumo-line bg-kumo-tint/30">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-kumo-strong">
         <span>
           {totalRows > 0 ? (
             <>Showing {startRow}-{endRow} of {totalRows} rows</>
@@ -254,13 +254,13 @@ function PaginationControls({
         </select>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <Button
           variant="secondary"
           size="sm"
           onClick={() => onPageChange(0)}
           disabled={pageIndex === 0}
-          className="px-2 text-xs"
+          className="hidden sm:inline-flex px-2 text-xs"
         >
           First
         </Button>
@@ -290,7 +290,7 @@ function PaginationControls({
           size="sm"
           onClick={() => onPageChange(totalPages - 1)}
           disabled={pageIndex >= totalPages - 1}
-          className="px-2 text-xs"
+          className="hidden sm:inline-flex px-2 text-xs"
         >
           Last
         </Button>

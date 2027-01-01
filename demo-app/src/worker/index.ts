@@ -27,6 +27,9 @@ export class Counter extends DurableObject {
     this.value = (await this.ctx.storage.get<number>('value')) ?? 0
 
     switch (url.pathname) {
+      case '/storage':
+        return Response.json({ value: this.value })
+
       case '/increment':
         this.value++
         await this.ctx.storage.put('value', this.value)
@@ -374,8 +377,9 @@ export default {
     console.log(`Processing ${batch.messages.length} messages`)
 
     for (const message of batch.messages) {
-      console.log('Message:', message.body)
-      // Process the message...
+      await env.DB.prepare('INSERT OR IGNORE INTO queue_receipts (id, payload) VALUES (?, ?)')
+        .bind(message.id, JSON.stringify(message.body))
+        .run()
       message.ack()
     }
   },

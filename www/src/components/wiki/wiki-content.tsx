@@ -1,6 +1,9 @@
-import { cn } from '@/lib/utils';
+import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Link05Icon } from '@hugeicons/core-free-icons';
+import { CopyButton } from '../copy-button';
+import { AgentSetup } from '../agent-setup';
 
 // Helper to generate ID from text content
 function generateId(children: React.ReactNode): string {
@@ -19,20 +22,12 @@ function generateId(children: React.ReactNode): string {
 
 // Anchor link component for headings
 function AnchorLink({ id }: { id: string }) {
-  const handleClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const url = `${window.location.pathname}${window.location.search}#${id}`;
-    window.history.pushState(null, '', url);
-    navigator.clipboard.writeText(window.location.origin + url);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
     <a
       href={`#${id}`}
-      onClick={handleClick}
-      className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 hover:text-orange-500"
-      aria-label="Copy link to section"
+      onClick={() => navigator.clipboard?.writeText(`${window.location.href.split('#')[0]}#${id}`).catch(() => {})}
+      className="docs-anchor"
+      aria-label="Link to section"
     >
       <HugeiconsIcon icon={Link05Icon} size={14} strokeWidth={2} />
     </a>
@@ -41,17 +36,13 @@ function AnchorLink({ id }: { id: string }) {
 
 // Minimal reusable components
 function Section({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="scroll-mt-6">
-      {children}
-    </section>
-  );
+  return <section data-topic={id}>{children}</section>;
 }
 
 function H1({ children, id }: { children: React.ReactNode; id?: string }) {
   const headingId = id || generateId(children);
   return (
-    <h1 id={headingId} className="group mb-6 text-2xl font-semibold tracking-tight text-zinc-900 scroll-mt-16 flex items-center">
+    <h1 id={headingId}>
       {children}
       <AnchorLink id={headingId} />
     </h1>
@@ -61,7 +52,7 @@ function H1({ children, id }: { children: React.ReactNode; id?: string }) {
 function H2({ children, id }: { children: React.ReactNode; id?: string }) {
   const headingId = id || generateId(children);
   return (
-    <h2 id={headingId} className="group mb-4 mt-10 text-lg font-medium text-zinc-800 first:mt-0 scroll-mt-20 flex items-center">
+    <h2 id={headingId}>
       {children}
       <AnchorLink id={headingId} />
     </h2>
@@ -71,7 +62,7 @@ function H2({ children, id }: { children: React.ReactNode; id?: string }) {
 function H3({ children, id }: { children: React.ReactNode; id?: string }) {
   const headingId = id || generateId(children);
   return (
-    <h3 id={headingId} className="group mb-2 mt-6 text-sm font-medium text-zinc-700 scroll-mt-20 flex items-center">
+    <h3 id={headingId}>
       {children}
       <AnchorLink id={headingId} />
     </h3>
@@ -79,46 +70,39 @@ function H3({ children, id }: { children: React.ReactNode; id?: string }) {
 }
 
 function P({ children }: { children: React.ReactNode }) {
-  return <p className="mb-4 text-sm leading-relaxed text-zinc-700">{children}</p>;
+  return <p>{children}</p>;
 }
 
 function Code({ children }: { children: React.ReactNode }) {
-  return (
-    <code className="rounded bg-white/80 border border-zinc-200 px-1.5 py-0.5 font-mono text-xs text-zinc-800">
-      {children}
-    </code>
-  );
+  return <code className="docs-inline">{children}</code>;
 }
 
 function CodeBlock({ children, title }: { children: string; title?: string }) {
+  const code = useRef<HTMLElement>(null);
   return (
-    <div className="mb-6">
-      {title && (
-        <div className="mb-1 text-[10px] uppercase tracking-wider text-zinc-500">{title}</div>
-      )}
-      <pre className="overflow-x-auto rounded-lg bg-zinc-900 p-4 text-xs leading-relaxed text-zinc-300">
-        <code>{children}</code>
-      </pre>
+    <div className="lf-code">
+      <div><span className="lf-label">{title || 'Example'}</span><CopyButton text={children} source={code} /></div>
+      <pre><code ref={code}>{children}</code></pre>
     </div>
   );
 }
 
 function Table({ headers, rows }: { headers: string[]; rows: string[][] }) {
   return (
-    <div className="mb-6 overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="docs-table">
+      <table>
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th key={i} className="pb-2 pr-6 text-left text-xs font-medium text-zinc-600">{h}</th>
+              <th key={i} scope="col">{h}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="text-zinc-700">
+        <tbody>
           {rows.map((row, i) => (
             <tr key={i}>
               {row.map((cell, j) => (
-                <td key={j} className="py-1.5 pr-6 text-xs">{cell}</td>
+                <td key={j}>{cell}</td>
               ))}
             </tr>
           ))}
@@ -130,25 +114,16 @@ function Table({ headers, rows }: { headers: string[]; rows: string[][] }) {
 
 function List({ items }: { items: (string | React.ReactNode)[] }) {
   return (
-    <ul className="mb-4 space-y-1 text-sm text-zinc-700">
-      {items.map((item, i) => (
-        <li key={i} className="flex gap-2">
-          <span className="text-zinc-500">-</span>
-          <span>{item}</span>
-        </li>
-      ))}
+    <ul>
+      {items.map((item, i) => <li key={i}>{item}</li>)}
     </ul>
   );
 }
 
 function Callout({ type = 'info', children }: { type?: 'info' | 'warning' | 'tip'; children: React.ReactNode }) {
   return (
-    <div className={cn(
-      'mb-6 rounded-lg border px-4 py-3 text-sm',
-      type === 'info' && 'bg-white/60 border-zinc-200 text-zinc-700',
-      type === 'warning' && 'bg-amber-50 border-amber-200 text-amber-800',
-      type === 'tip' && 'bg-orange-50 border-orange-200 text-orange-800'
-    )}>
+    <div className="docs-callout" data-kind={type}>
+      <span className="lf-label">{type === 'info' ? 'Note' : type}</span>
       {children}
     </div>
   );
@@ -156,17 +131,11 @@ function Callout({ type = 'info', children }: { type?: 'info' | 'warning' | 'tip
 
 function Steps({ items }: { items: { title: string; content: React.ReactNode }[] }) {
   return (
-    <div className="mb-6 space-y-3">
+    <ol>
       {items.map((item, i) => (
-        <div key={i} className="flex gap-3">
-          <span className="text-xs font-semibold text-zinc-600">{i + 1}.</span>
-          <div className="flex-1">
-            <div className="text-sm font-medium text-zinc-800">{item.title}</div>
-            <div className="mt-0.5 text-xs text-zinc-600">{item.content}</div>
-          </div>
-        </div>
+        <li key={i}><strong>{item.title}</strong><div>{item.content}</div></li>
       ))}
-    </div>
+    </ol>
   );
 }
 
@@ -175,6 +144,8 @@ export function WikiContent({ activeSection }: { activeSection: string }) {
   const sections: Record<string, React.ReactNode> = {
     // Getting Started
     'getting-started': <GettingStartedSection />,
+    'agent-setup': <AgentGuide />,
+    'playground': <PlaygroundGuide />,
     'installation': <InstallationSection />,
     'quick-start': <QuickStartSection />,
     'configuration': <ConfigurationSection />,
@@ -239,7 +210,7 @@ export function WikiContent({ activeSection }: { activeSection: string }) {
   };
 
   return (
-    <article className="prose prose-sm prose-invert max-w-none">
+    <article className="docs-article">
       {sections[activeSection] || <GettingStartedSection />}
     </article>
   );
@@ -252,27 +223,62 @@ export function WikiContent({ activeSection }: { activeSection: string }) {
 function GettingStartedSection() {
   return (
     <Section id="getting-started">
-      <H1>Getting Started with Localflare</H1>
+      <H1>Local development with Localflare</H1>
       <P>
-        Localflare is a local development dashboard for Cloudflare Workers. Visualize and interact
-        with your D1 databases, KV namespaces, R2 buckets, Durable Objects, and Queues—all locally.
+        Run your Worker, inspect its bindings in Studio and repeat local tests with your coding agent.
+        Start in a trusted Wrangler project or use our <Link to="/docs/playground">sample playground</Link>.
       </P>
-      <H3>What you can do</H3>
-      <List items={[
-        'Browse and edit D1 database tables with a full SQL editor',
-        'View, edit, and delete KV key-value pairs',
-        'Upload, download, and manage R2 objects',
-        'Inspect Durable Object instances and their state',
-        'Send test messages to Queues and monitor processing',
-        'Zero configuration—reads your wrangler.toml automatically',
+      <AgentSetup />
+      <H2>Run it yourself</H2>
+      <P>In the folder with your Wrangler configuration, run:</P>
+      <CodeBlock title="Terminal">npx localflare</CodeBlock>
+      <P>Already running a framework dev server? Use <Link to="/docs/cli-attach-mode">attach mode</Link> instead.</P>
+      <H2>Check the result</H2>
+      <P>Open the printed Studio URL. Confirm the project and expected binding names before inspecting a row, key or file. A successful connection alone does not verify your application.</P>
+      <Callout type="warning">A locally running Worker can still call remote resources. Check your binding targets before sending requests or changing data.</Callout>
+    </Section>
+  );
+}
+
+function AgentGuide() {
+  return (
+    <Section id="agent-setup">
+      <H1>Coding agent setup</H1>
+      <P>Open your project in Claude Code, Codex, Cursor, or another coding agent with terminal access. Choose a task and give it the prompt below.</P>
+      <AgentSetup />
+      <H2>What your agent should do</H2>
+      <Steps items={[
+        { title: 'Confirm the target', content: 'Identify the Worker and state directory. Stop when a binding is remote, or if more than one project could match.' },
+        { title: 'Choose a local session', content: 'Start Localflare for a standard Worker. For an existing compatible dev server, use attach with matching storage.' },
+        { title: 'Verify the API and the app separately', content: 'Check health and binding names, then run an approved local smoke test. Expect a summary of passed, failed and skipped checks, plus the Studio link.' },
       ]} />
-      <Callout type="info">
-        <strong>Requirement:</strong> Localflare works with Cloudflare Worker projects that use <Code>wrangler dev</Code> for
-        local development. It runs alongside wrangler to access your bindings.
-      </Callout>
-      <Callout type="tip">
-        Localflare uses a sidecar architecture, running alongside your worker with shared bindings for full compatibility.
-      </Callout>
+      <P>Read the <a href="/llms.txt">plain-text agent guide</a>. This uses the CLI and local HTTP API, not an MCP server. A prompt is not a permission boundary: review commands and keep sensitive payloads out of the agent context.</P>
+      <H2>Remote review</H2>
+      <P>This separate prompt uses your agent’s existing authorized Cloudflare tools. Confirm the exact account, Worker and environment before a read-only comparison. Do not paste credentials into a chat or treat configuration parity as proof of a working deployment.</P>
+    </Section>
+  );
+}
+
+function PlaygroundGuide() {
+  return (
+    <Section id="playground">
+      <H1>Sample playground</H1>
+      <P>Use the <a href="https://github.com/rohanprasadofficial/localflare">Localflare repository</a> to try Studio with local, disposable fixtures. Run these commands at the repository root.</P>
+      <CodeBlock title="Terminal 1">{`pnpm install --frozen-lockfile
+pnpm playground`}</CodeBlock>
+      <P>Wait for the launcher to print its Studio link. Leave it running, then run the checks in another terminal.</P>
+      <CodeBlock title="Terminal 2">pnpm -s playground:check</CodeBlock>
+      <P>Each run sends a uniquely tagged message to the sample queue, verifies its own D1 receipt, and prints JSON. A failed check returns a nonzero exit code. Add new checks to <Code>demo-app/scripts/check.mjs</Code>.</P>
+      <Table headers={['Studio view', 'What to try']} rows={[
+        ['D1', 'Browse users, posts and comments. Run a join or edit a sample row.'],
+        ['KV', 'Compare CACHE and SESSIONS; try a prefix search or edit a value.'],
+        ['R2', 'Open a nested file, upload a new one, then compare the three buckets.'],
+        ['Durable Objects', 'Open the sample counter and send /increment, then read /storage.'],
+        ['Queues', 'Send a test message to TASKS and check its receipt in D1.'],
+        ['Network and logs', 'Run the checks again and compare successful requests with the intentional 404.'],
+        ['Analytics', 'Use the built-in sample dashboards. These are mock results, not account metrics.'],
+      ]} />
+      <Callout type="info">Stop the launcher with Ctrl+C. Restart for fresh Worker storage. Studio preferences and analytics dashboards live in the browser separately. Cloud credentials and deployments are not part of this exercise.</Callout>
     </Section>
   );
 }
@@ -283,7 +289,9 @@ function InstallationSection() {
       <H1>Installation</H1>
       <P>You can install Localflare globally or use npx to run it directly.</P>
 
-      <H2>Global Installation</H2>
+      <H2>Run without a global install</H2>
+      <CodeBlock title="Terminal">npx localflare</CodeBlock>
+      <H2>Global installation</H2>
       <CodeBlock title="Terminal">{`# Using npm
 npm install -g localflare
 
@@ -293,19 +301,12 @@ pnpm add -g localflare
 # Using yarn
 yarn global add localflare`}</CodeBlock>
 
-      <H2>Using npx (No Installation)</H2>
-      <CodeBlock title="Terminal">{`npx localflare`}</CodeBlock>
-
-      <Callout type="info">
-        Using <Code>npx</Code> is recommended for one-off usage or to always use the latest version.
-      </Callout>
-
       <H2>Requirements</H2>
       <Table
         headers={['Requirement', 'Version']}
         rows={[
-          ['Node.js', '18.0.0 or higher'],
-          ['Wrangler', 'Latest version (installed automatically)'],
+          ['Node.js', 'Use an active LTS release supported by your Wrangler version.'],
+          ['Wrangler', 'Use the version installed in your Worker project.'],
         ]}
       />
     </Section>
@@ -321,7 +322,7 @@ function QuickStartSection() {
       <Steps items={[
         {
           title: 'Navigate to your Worker project',
-          content: 'Go to the directory containing your wrangler.toml file'
+          content: 'Go to the directory containing wrangler.toml, wrangler.json or wrangler.jsonc.'
         },
         {
           title: 'Run Localflare',
@@ -337,8 +338,8 @@ function QuickStartSection() {
 npx localflare
 
 # Output:
-# ⚡ Localflare
-# Local Cloudflare Development Dashboard
+# ◓ Localflare
+# Local development and testing for Cloudflare Workers
 #
 # 👀 Detected: /path/to/wrangler.toml
 # 🔗 Linking bindings:
@@ -351,8 +352,7 @@ npx localflare
 # API:        http://localhost:8787/__localflare/*`}</CodeBlock>
 
       <Callout type="tip">
-        Localflare automatically detects all bindings from your <Code>wrangler.toml</Code> file.
-        See <strong>CLI Commands</strong> for all options including <Code>attach</Code> mode for custom dev workflows.
+        Check the detected bindings against your project. See <Link to="/docs/cli-commands">CLI commands</Link> for custom dev workflows.
       </Callout>
     </Section>
   );
@@ -363,8 +363,8 @@ function ConfigurationSection() {
     <Section id="configuration">
       <H1>Configuration</H1>
       <P>
-        Localflare reads your <Code>wrangler.toml</Code> automatically. No additional configuration
-        is required in most cases.
+        Localflare looks for <Code>wrangler.toml</Code>, <Code>wrangler.json</Code>, then <Code>wrangler.jsonc</Code> in the current directory.
+        For projects with only <Code>cloudflare.config.ts</Code>, use Cloudflare’s <a href="https://developers.cloudflare.com/workers/local-development/local-explorer/">Local Explorer</a>.
       </P>
 
       <H2>Custom Config Path</H2>
@@ -765,15 +765,14 @@ function DOOverviewSection() {
       <H1>Durable Objects Overview</H1>
       <P>
         Durable Objects provide strongly consistent storage and coordination for your Workers.
-        Localflare lets you inspect active instances and their state.
+        Use a known name to inspect a local instance through the routes your class implements.
       </P>
 
       <H2>Features</H2>
       <List items={[
-        'List all active DO instances',
-        'View instance IDs and names',
-        'Inspect stored state',
-        'Send test messages to instances',
+        'Look up an instance by name',
+        'Send a test request and inspect its response',
+        'Inspect stored state if the object provides a development-only endpoint',
       ]} />
 
       <H2>Binding Configuration</H2>
@@ -792,9 +791,10 @@ new_classes = ["MyDurableObject"]`}</CodeBlock>
 function DOInstancesSection() {
   return (
     <Section id="do-instances">
-      <H1>Instance Listing</H1>
+      <H1>Instance lookup</H1>
       <P>
-        View all active Durable Object instances for each binding.
+        Local bindings cannot enumerate every active object. Studio can show objects opened through
+        this session. Use the same name to reopen an object, even if the list is empty.
       </P>
 
       <H2>Instance Information</H2>
@@ -804,7 +804,6 @@ function DOInstancesSection() {
           ['ID', 'Unique identifier (hex string)'],
           ['Name', 'Optional name if created with idFromName()'],
           ['Class', 'The DO class name'],
-          ['Status', 'Active or hibernating'],
         ]}
       />
     </Section>
@@ -816,19 +815,12 @@ function DOStateSection() {
     <Section id="do-state">
       <H1>State Inspection</H1>
       <P>
-        Click on a Durable Object instance to inspect its stored state.
+        Open an instance and send a request to a route implemented by the object.
+        In the sample playground, select the counter and send <Code>GET /storage</Code>.
       </P>
 
-      <H2>State Viewer</H2>
-      <List items={[
-        'View all stored key-value pairs',
-        'Values are displayed as JSON when possible',
-        'See storage size and key count',
-        'Edit values directly (use with caution)',
-      ]} />
-
       <Callout type="warning">
-        Editing DO state directly can cause inconsistencies. Use this feature carefully.
+        Keep debug routes local. Do not add a public storage endpoint to a deployed Durable Object.
       </Callout>
     </Section>
   );
@@ -862,8 +854,7 @@ function QueuesOverviewSection() {
       <List items={[
         'View configured queue bindings',
         'Send test messages to queues',
-        'Monitor processing in real-time',
-        'Messages are processed by your consumer',
+        'Check your consumer logs or application data to confirm processing',
       ]} />
 
       <H2>Binding Configuration</H2>
@@ -877,7 +868,7 @@ max_batch_size = 10
 max_batch_timeout = 30`}</CodeBlock>
 
       <Callout type="tip">
-        Unlike other tools, Localflare's sidecar architecture allows queue messages to actually be processed by your consumer code!
+        Use default mode to run the producer and consumer together. A separate attach process does not necessarily share the live queue.
       </Callout>
     </Section>
   );
@@ -886,7 +877,7 @@ max_batch_timeout = 30`}</CodeBlock>
 function QueuesMessagesSection() {
   return (
     <Section id="queues-messages">
-      <H1>Message Viewer</H1>
+      <H1>Queue bindings</H1>
       <P>
         View your queue bindings and send test messages.
       </P>
@@ -926,7 +917,7 @@ function QueuesTestingSection() {
 }`}</CodeBlock>
 
       <Callout type="info">
-        Because Localflare runs alongside your worker with shared bindings, your queue consumer will actually process these messages!
+        A send only confirms that the producer accepted the message. Check the consumer separately. The playground writes receipts to the <Code>queue_receipts</Code> table.
       </Callout>
     </Section>
   );
@@ -987,8 +978,7 @@ function CLIAttachModeSection() {
       </P>
 
       <Callout type="warning">
-        <strong>Important:</strong> Both your dev server and Localflare must use the same <Code>.wrangler/state</Code> directory
-        to share data. This works automatically when both use the same project directory.
+        Verify the persistence directory before editing data. In a monorepo, your dev server may write to the workspace root instead of the Worker package.
       </Callout>
 
       <H2>When to Use Attach Mode</H2>
@@ -1030,6 +1020,9 @@ pnpm dev
 # Terminal 2: Start Localflare API
 npx localflare attach
 
+# From apps/web when the app persists at the workspace root
+npx localflare attach --persist-to ../../.wrangler/state
+
 # With custom port
 npx localflare attach --port 9000
 
@@ -1041,6 +1034,7 @@ npx localflare attach ./path/to/wrangler.toml`}</CodeBlock>
         headers={['Option', 'Description', 'Default']}
         rows={[
           ['-p, --port', 'Port for Localflare API', '8788'],
+          ['--persist-to', 'Shared storage directory', '.wrangler/state'],
           ['--no-open', "Don't open browser", 'false'],
           ['--dev', 'Use local dashboard (localhost:5174)', 'false'],
         ]}
@@ -1176,6 +1170,7 @@ function RequirementsSection() {
 
       <H2>Not Supported</H2>
       <List items={[
+        <>Projects with only <Code>cloudflare.config.ts</Code>. Use <a href="https://developers.cloudflare.com/workers/local-development/local-explorer/">Local Explorer</a> with <Code>cf dev</Code>.</>,
         <>Pure Node.js projects without Workers (use <Code>better-sqlite3</Code> directly)</>,
         'Projects that only use Cloudflare in production (no local wrangler dev)',
         'Projects using only remote/deployed Workers (no local development)',
@@ -1295,8 +1290,8 @@ function BindingsSection() {
           ['D1', 'Full', 'SQL editor, table browser, data CRUD'],
           ['KV', 'Full', 'Key browser, value editor, bulk operations'],
           ['R2', 'Full', 'File browser, upload/download, metadata'],
-          ['Durable Objects', 'Full', 'Instance listing, state inspection'],
-          ['Queues', 'Full', 'Send messages (actually processed!)'],
+          ['Durable Objects', 'Partial', 'Known instances and application-defined endpoints'],
+          ['Queues', 'Producer', 'Send test messages; confirm delivery separately'],
           ['Service Bindings', 'Full', 'Automatic proxying'],
         ]}
       />
@@ -1338,9 +1333,9 @@ localflare --persist-to /tmp/localflare-data
         between <Code>localflare</Code> and <Code>wrangler dev</Code>.
       </P>
 
-      <H2>Clearing Data</H2>
-      <P>To start fresh, delete the state directory:</P>
-      <CodeBlock title="Terminal">{`rm -rf .wrangler/state`}</CodeBlock>
+      <H2>Testing with fresh data</H2>
+      <P>Choose a new directory instead of deleting an existing database:</P>
+      <CodeBlock title="Terminal">npx localflare --persist-to .wrangler/new-test</CodeBlock>
 
       <Callout type="tip">
         The <Code>.wrangler/</Code> directory is typically gitignored by default.
@@ -1358,12 +1353,10 @@ function CloudModeSection() {
     <Section id="cloud-mode">
       <H1>Cloud Mode</H1>
       <P>
-        Localflare isn't just for local development anymore. With Cloud Mode, you can connect directly
-        to your production Cloudflare account and browse your live D1 databases, KV namespaces, R2 buckets,
-        and Queues—all from the same beautiful dashboard.
+        Cloud Mode uses live Cloudflare resources. It is separate from the local playground and the agent’s read-only configuration review.
       </P>
-      <Callout type="info">
-        Cloud Mode connects to the Cloudflare REST API using your API token. No wrangler process is required.
+      <Callout type="warning">
+        Hosted authentication has a <a href="https://github.com/rohanprasadofficial/localflare/issues/59">known connection issue</a>. Do not increase token permissions to resolve a non-JSON response. Use a dedicated test account for any remote writes.
       </Callout>
     </Section>
   );
@@ -1395,8 +1388,8 @@ function CloudOverviewSection() {
           ['D1 Databases', 'Full read/write', 'Full read/write via API'],
           ['KV Namespaces', 'Full read/write', 'Full read/write via API'],
           ['R2 Buckets', 'Full read/write', 'Full read/write via S3 API'],
-          ['Queues', 'Send & consume', 'View configuration'],
-          ['Durable Objects', 'Full access', 'Coming soon'],
+          ['Queues', 'Send messages', 'View configuration'],
+          ['Durable Objects', 'Known instances', 'Not available'],
           ['Network Inspector', 'Real-time', 'Not available (local only)'],
         ]}
       />
@@ -1424,7 +1417,7 @@ function CloudSetupSection() {
         },
         {
           title: 'Add Permissions',
-          content: 'Add the following permissions: D1 (Edit), Workers KV Storage (Edit), Workers R2 Storage (Edit), Queues (Edit).',
+          content: 'Grant only the permissions needed for the specific operation and resource. Start with read-only access for inspection.',
         },
         {
           title: 'Set Account Scope',
@@ -1437,18 +1430,17 @@ function CloudSetupSection() {
       ]} />
 
       <Callout type="warning">
-        <strong>Use a User API Token</strong>, not an Account API Token. Account-level tokens don't
-        support all APIs (notably R2 bucket listing). User tokens work with all Cloudflare APIs.
+        Never paste a token into a coding agent. If Studio returns HTML instead of a verification response, see <a href="https://github.com/rohanprasadofficial/localflare/issues/59">the hosted connector issue</a>.
       </Callout>
 
-      <H2>Required Permissions</H2>
+      <H2>Permissions for changes</H2>
       <Table
         headers={['Permission', 'Access Level', 'Used For']}
         rows={[
           ['D1', 'Edit', 'Query databases, browse tables, edit data'],
           ['Workers KV Storage', 'Edit', 'List namespaces, read/write keys'],
           ['Workers R2 Storage', 'Edit', 'List buckets, upload/download objects'],
-          ['Queues', 'Edit', 'List queues, view configuration'],
+          ['Queues', 'Read', 'List queues, view configuration'],
         ]}
       />
 
@@ -1625,7 +1617,7 @@ function BrowserIssuesSection() {
     <Section id="browser-issues">
       <H1>Browser Issues</H1>
       <P>
-        The Localflare dashboard runs at <Code>studio.localflare.dev</Code> and connects to your
+        Localflare Studio runs at <Code>studio.localflare.dev</Code> and connects to your
         local worker. Some browsers have security features that may block this connection.
       </P>
 

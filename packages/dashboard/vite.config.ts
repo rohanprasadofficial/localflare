@@ -5,8 +5,8 @@ import { defineConfig } from "vite"
 import { analyticsProxy } from "./server/analytics-proxy"
 import { r2Proxy } from "./server/r2-proxy"
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), analyticsProxy(), r2Proxy()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), ...(mode === 'playground' ? [] : [analyticsProxy(), r2Proxy()])],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -14,7 +14,9 @@ export default defineConfig({
   },
   server: {
     port: 5174,
-    proxy: {
+    proxy: mode === 'playground' ? {
+      '^/__localflare/(?!analytics)': 'http://127.0.0.1:8799',
+    } : {
       "/api": {
         target: "http://localhost:8788",
         changeOrigin: true,
@@ -39,4 +41,4 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
   },
-})
+}))

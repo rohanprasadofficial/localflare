@@ -37,6 +37,17 @@ export function TailLogs() {
     const eventSource = new EventSource(`${getApiBase()}/logs/stream`)
     eventSourceRef.current = eventSource
 
+    eventSource.onopen = async () => {
+      if (isPaused) return
+      const recent = await logsApi.getRecent().catch(() => null)
+      if (!recent || eventSource.readyState === EventSource.CLOSED) return
+      setLogs(prev => {
+        const seen = new Set(prev.map(entry => entry.id))
+        return [...prev, ...recent.logs.filter(entry => !seen.has(entry.id))]
+          .sort((a, b) => a.timestamp.localeCompare(b.timestamp)).slice(-500)
+      })
+    }
+
     eventSource.addEventListener("log", (event) => {
       if (isPaused) return
 
@@ -52,9 +63,6 @@ export function TailLogs() {
       }
     })
 
-    eventSource.onerror = () => {
-      setTimeout(connect, 2000)
-    }
   }, [isPaused])
 
   useEffect(() => {
@@ -87,7 +95,7 @@ export function TailLogs() {
         <h1 className="text-2xl font-semibold text-kumo-default">Tail Logs</h1>
         <p className="text-sm text-kumo-strong mt-1">Real-time worker logs stream</p>
 
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button
             variant={isPaused ? "primary" : "secondary"}
             size="sm"

@@ -162,7 +162,7 @@ export function DOExplorer() {
             <p className="text-xl font-semibold text-kumo-default mt-0.5 tabular-nums">{durableObjects.length}</p>
           </div>
           <div className="bg-kumo-base px-4 py-3">
-            <p className="text-xs text-kumo-strong">Active Instances</p>
+            <p className="text-xs text-kumo-strong">{mode === 'local' ? 'Opened here' : 'Instances'}</p>
             <p className="text-xl font-semibold text-kumo-default mt-0.5 tabular-nums">{instances.length}</p>
           </div>
         </div>
@@ -185,7 +185,7 @@ export function DOExplorer() {
         {/* Instances Section */}
         <div className="border border-kumo-line rounded-lg p-4">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-medium">DO Instances (from storage)</h3>
+            <h3 className="text-sm font-medium">{mode === 'local' ? 'Instances opened this session' : 'Instances'}</h3>
             <div className="flex gap-2">
               <Button
                 size="sm"
@@ -200,11 +200,11 @@ export function DOExplorer() {
                 <Dialog.Trigger render={(props) => (
                   <Button size="sm" variant="secondary" {...props}>
                     <PlusIcon size={16} className="mr-2" />
-                    Create Instance
+                    Open instance
                   </Button>
                 )} />
               <Dialog size="base" className="p-6">
-                <Dialog.Title className="text-lg font-semibold text-kumo-default">Create Durable Object Instance</Dialog.Title>
+                <Dialog.Title className="text-lg font-semibold text-kumo-default">Open a Durable Object</Dialog.Title>
                 <Dialog.Description className="text-sm text-kumo-strong mt-1">
                   Get or create a Durable Object instance. Use a name for deterministic IDs (e.g., "user-123").
                 </Dialog.Description>
@@ -264,7 +264,7 @@ export function DOExplorer() {
             />
           ) : (
             <p className="text-sm text-kumo-strong text-center py-4">
-              No instances found. Click "Create Instance" to get started or use your app to create DO instances.
+              {mode === 'local' ? 'Open an instance by name. Local bindings cannot list every stored object.' : 'No instances found.'}
             </p>
           )}
         </div>

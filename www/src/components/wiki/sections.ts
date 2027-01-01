@@ -1,4 +1,3 @@
-import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Rocket01Icon,
   Database02Icon,
@@ -11,7 +10,6 @@ import {
   Settings02Icon,
   Globe02Icon,
 } from '@hugeicons/core-free-icons';
-import { cn } from '@/lib/utils';
 
 export interface WikiSection {
   id: string;
@@ -26,6 +24,8 @@ export const WIKI_SECTIONS: WikiSection[] = [
     title: 'Getting Started',
     icon: Rocket01Icon,
     children: [
+      { id: 'agent-setup', title: 'Coding agent setup' },
+      { id: 'playground', title: 'Sample playground' },
       { id: 'installation', title: 'Installation' },
       { id: 'quick-start', title: 'Quick Start' },
       { id: 'configuration', title: 'Configuration' },
@@ -79,7 +79,7 @@ export const WIKI_SECTIONS: WikiSection[] = [
     icon: CloudIcon,
     children: [
       { id: 'do-overview', title: 'Overview' },
-      { id: 'do-instances', title: 'Instance Listing' },
+      { id: 'do-instances', title: 'Instance lookup' },
       { id: 'do-state', title: 'State Inspection' },
     ],
   },
@@ -89,7 +89,7 @@ export const WIKI_SECTIONS: WikiSection[] = [
     icon: QueueIcon,
     children: [
       { id: 'queues-overview', title: 'Overview' },
-      { id: 'queues-messages', title: 'Message Viewer' },
+      { id: 'queues-messages', title: 'Queue bindings' },
       { id: 'queues-testing', title: 'Testing Messages' },
     ],
   },
@@ -127,53 +127,6 @@ export const WIKI_SECTIONS: WikiSection[] = [
   },
 ];
 
-interface WikiSidebarProps {
-  activeSection: string;
-  onSectionChange: (sectionId: string) => void;
-}
-
-export function WikiSidebar({ activeSection, onSectionChange }: WikiSidebarProps) {
-  return (
-    <aside className="w-56 shrink-0 bg-[#fff7f0] border-r border-zinc-200">
-      <div className="sticky top-0 h-screen overflow-y-auto px-4 py-8">
-        <nav className="space-y-6">
-          {WIKI_SECTIONS.map((section) => (
-            <div key={section.id}>
-              <button
-                onClick={() => onSectionChange(section.id)}
-                className={cn(
-                  'flex w-full items-center gap-2 text-[13px] font-medium transition-colors',
-                  activeSection === section.id || section.children?.some(c => c.id === activeSection)
-                    ? 'text-orange-600'
-                    : 'text-zinc-700 hover:text-zinc-900'
-                )}
-              >
-                <HugeiconsIcon icon={section.icon} size={14} strokeWidth={1.5} />
-                {section.title}
-              </button>
-
-              {section.children && (
-                <div className="mt-2 ml-5 space-y-1">
-                  {section.children.map((child) => (
-                    <button
-                      key={child.id}
-                      onClick={() => onSectionChange(child.id)}
-                      className={cn(
-                        'block w-full text-left text-xs transition-colors',
-                        activeSection === child.id
-                          ? 'text-zinc-900 font-medium'
-                          : 'text-zinc-600 hover:text-zinc-800'
-                      )}
-                    >
-                      {child.title}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </nav>
-      </div>
-    </aside>
-  );
-}
+export const pages = WIKI_SECTIONS.flatMap(({ id, title, children }) =>
+  [{ id, title }, ...(children ?? [])].map(page => ({ ...page, group: title, groupId: id }))
+);

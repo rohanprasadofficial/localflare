@@ -1,0 +1,22 @@
+# Localflare - coding agent setup
+
+Use this guide inside the user's trusted Cloudflare Workers project. Localflare is a local Wrangler companion with a hosted Studio UI, not a deployment command. Only run commands the user has authorized.
+
+1. Identify the Worker package, its dev script, Wrangler config and persistence directory from non-secret project files. Do not print variable values, inspect credentials or read .env or .dev.vars. If multiple Workers, environments, or state paths are plausible, ask which one. Stop for remote bindings, remote-only services, unknown targets or a project with only cloudflare.config.ts. Do not migrate, deploy or enable Cloud Mode. Local execution alone does not block outbound requests.
+2. From that package directory, use the installed Localflare CLI or npx. If an install or running project code needs approval, ask first. The CLI generates .localflare/ and may add that directory to .gitignore. Do not edit application code. Use only one of the following paths:
+   - Standard Wrangler project, no running server: npx localflare --no-open --no-tui -- --local
+   - Existing local Wrangler-compatible dev server: leave it running and run npx localflare attach --no-open in a second terminal. For a custom state directory add --persist-to with the same directory as the app. Attach shares persisted storage, not necessarily live requests or queue consumers. If the project requires a custom dev script, ask before starting that script.
+3. Keep Localflare running. Use the API port printed by this process (usually 8787 for launch or 8788 for attach). Never substitute a different running project. Check GET http://localhost:<port>/__localflare/health for a JSON status of "ok". Compare the Worker name and binding names/types in GET /__localflare/bindings with the expected config. Only report names and types, never the raw response or variable values. Stop on mismatch.
+4. Run the project's existing local smoke test if safe, or check a known read-only local health endpoint. If none is available, report the binding check only. Do not invent routes or send writes, queue messages or destructive SQL without permission. Do not treat a successful API health check as an application test.
+5. Return the command and directory used, checks with expected and actual outcomes, failures or skipped checks, and https://studio.localflare.dev/?port=<port> with the actual numeric port. Explain how to stop the process. Do not publish data.
+
+## Localflare contributor playground only
+
+In a fresh checkout of https://github.com/rohanprasadofficial/localflare, run pnpm install --frozen-lockfile and pnpm playground. After the readiness message, run pnpm playground:check in another shell. Use the local Studio link printed by the launcher. The playground uses disposable fixtures; never aim these checks at another project.
+
+## Documentation
+
+- https://localflare.dev/docs/agent-setup
+- https://localflare.dev/docs/cli-attach-mode
+- https://localflare.dev/docs/playground
+- https://localflare.dev/docs/browser-issues

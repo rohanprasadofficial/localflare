@@ -1,7 +1,7 @@
 {
   "name": "localflare-api",
   "version": "0.5.0",
-  "description": "API worker for Localflare dashboard - runs alongside your worker with shared bindings",
+  "description": "Localflare API — the sidecar Worker that connects Localflare Studio to local bindings.",
   "type": "module",
   "main": "./dist/worker/index.js",
   "exports": {

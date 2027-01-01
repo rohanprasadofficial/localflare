@@ -9,6 +9,7 @@
     "dev:client": "vite",
     "dev:studio": "localflare --no-open",
     "dev:all": "concurrently \"pnpm dev:worker\" \"pnpm dev:client\" \"pnpm dev:studio\"",
+    "playground": "node scripts/playground.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "wrangler deploy",

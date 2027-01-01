@@ -29,8 +29,8 @@ cli
   )
   .action(async (configPath: string | undefined, options) => {
     console.log('')
-    console.log(pc.bold(pc.cyan('  ⚡ Localflare')))
-    console.log(pc.dim('  Local Cloudflare Development Dashboard'))
+    console.log(pc.bold(pc.yellow('  ◓ Localflare')))
+    console.log(pc.dim('  Local development and testing for Cloudflare Workers'))
     console.log('')
 
     const workerPort = Number(options.port)
@@ -237,7 +237,7 @@ cli
   )
   .action(async (configPath: string | undefined, options) => {
     console.log('')
-    console.log(pc.bold(pc.cyan('  ⚡ Localflare')))
+    console.log(pc.bold(pc.yellow('  ◓ Localflare')))
     console.log(pc.dim('  Attach Mode - Run alongside existing wrangler dev'))
     console.log('')
 
@@ -314,7 +314,7 @@ cli
           console.log(pc.green('  ✓ Localflare API is running!'))
           console.log('')
           console.log(`  ${pc.dim('API:')}        ${pc.cyan(`http://localhost:${apiPort}/__localflare/*`)}`)
-          console.log(`  ${pc.dim('Dashboard:')}  ${pc.cyan(dashboardUrl)}`)
+          console.log(`  ${pc.dim('Studio:')}  ${pc.cyan(dashboardUrl)}`)
           console.log('')
           console.log(pc.yellow('  📋 Your main worker should be running separately (wrangler dev, pnpm dev, etc.)'))
           console.log(pc.yellow('     Both share the same .wrangler/state directory for D1/KV/R2 access'))

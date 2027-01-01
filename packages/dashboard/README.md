@@ -1,17 +1,14 @@
-# localflare-dashboard
+# Localflare Studio
 
-React dashboard UI for [Localflare](https://www.npmjs.com/package/localflare). A modern, feature-rich interface for managing Cloudflare Worker bindings locally.
+The browser interface for [Localflare](https://localflare.dev). Inspect a Worker's bindings, follow requests, and check what your local tests changed.
 
-[![npm version](https://img.shields.io/npm/v/localflare-dashboard.svg)](https://www.npmjs.com/package/localflare-dashboard)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[Open Studio](https://studio.localflare.dev) · [Docs](https://localflare.dev/docs) · [CLI](https://www.npmjs.com/package/localflare)
 
-## Overview
+## Open a local project
 
-This package provides the web-based dashboard UI for Localflare:
+Run `npx localflare` in a Wrangler project and use the Studio URL printed by the CLI. If the app is already running, see [attach mode](https://localflare.dev/docs/cli-attach-mode).
 
-- **Modern React** - Built with React 19 and TypeScript
-- **Beautiful UI** - Tailwind CSS 4 with Radix UI components
-- **Feature Rich** - Full management interface for all Cloudflare bindings
+For development, run `pnpm playground` from the repository root. Wait for `Playground ready` and open `http://127.0.0.1:5175`. Run `pnpm -s playground:check` in another terminal to exercise the local bindings. The playground uses disposable Worker state and mock analytics, not your cloud account.
 
 ## Features
 
@@ -62,14 +59,17 @@ This package provides the web-based dashboard UI for Localflare:
 - Delete objects
 
 ### Queue Inspector
-- View queue messages
-- Send test messages
-- Monitor queue activity
+- Inspect producer and consumer configuration
+- Send a test message and verify the consumer's output separately
 
 ### Durable Objects
 - List all DO namespaces
-- View active instances
-- Inspect instance state
+- Open an instance by name and revisit IDs opened during the session
+- Send requests to routes implemented by your object
+
+### Network and Tail Logs
+- Inspect requests proxied through the Localflare API
+- Review recent log entries and follow incoming events
 
 ## Tech Stack
 

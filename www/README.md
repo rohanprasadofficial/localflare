@@ -1,6 +1,6 @@
-# Localflare Website
+# Localflare website and docs
 
-Marketing website and documentation for [Localflare](https://github.com/rohanprasadofficial/localflare) - the local development dashboard for Cloudflare Workers.
+[Localflare](https://localflare.dev) is local development and testing infrastructure for Cloudflare Workers. This site includes the interactive Studio preview, project guides and [coding agent instructions](public/llms.txt). The [Studio application](../packages/dashboard) is deployed separately.
 
 ## Tech Stack
 
@@ -15,8 +15,9 @@ Marketing website and documentation for [Localflare](https://github.com/rohanpra
 ## Development
 
 ```bash
-# Install dependencies
-pnpm install
+# From the repository root, enter the standalone site package
+cd www
+pnpm install --ignore-workspace --frozen-lockfile
 
 # Start development server
 pnpm dev
@@ -32,17 +33,18 @@ The site will be available at `http://localhost:5173`
 
 ## Deployment
 
-Deploy to Cloudflare Workers:
+From `www/`, rebuild before deploying. The site uses the Vite plugin's generated Worker configuration and client assets. Confirm the target account and Worker before publishing.
 
 ```bash
-# Login to Cloudflare (if not already)
-npx wrangler login
+pnpm build
+pnpm exec wrangler whoami
+pnpm exec wrangler deploy --dry-run
 
-# Deploy
+# Publish the website only
 pnpm deploy
 ```
 
-The site will be available at `https://localflare-www.<your-subdomain>.workers.dev`
+The `localflare-www` Worker serves [localflare.dev](https://localflare.dev). This command does not publish Studio or any npm packages.
 
 ## Project Structure
 
@@ -70,6 +72,7 @@ www/
 | `/` | Marketing landing page |
 | `/docs` | Documentation wiki |
 | `/docs/:section` | Individual documentation sections |
+| `/llms.txt` | Plain-text setup instructions for coding agents |
 
 ## Scripts
 

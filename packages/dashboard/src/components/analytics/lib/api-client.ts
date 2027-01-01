@@ -44,6 +44,7 @@ class ApiClient {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
+    if (import.meta.env.MODE === 'playground') throw new Error('The playground only supports sample analytics.')
     const credentials = getStoredCredentials();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

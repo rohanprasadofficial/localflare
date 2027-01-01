@@ -1,0 +1,33 @@
+name: Studio compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter studio-compat exec playwright install --with-deps chromium
+      - run: pnpm test:compat
+      - name: Build the standalone site
+        working-directory: www
+        run: |
+          pnpm install --ignore-workspace --frozen-lockfile
+          pnpm build
+      - run: pnpm --filter studio-compat exec playwright test website --config=website.config.mjs

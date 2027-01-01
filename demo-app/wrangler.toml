@@ -41,7 +41,7 @@ queue = "task-queue"
 [[queues.consumers]]
 queue = "task-queue"
 max_batch_size = 10
-max_batch_timeout = 5
+max_batch_timeout = 1
 
 # Durable Objects
 [durable_objects]

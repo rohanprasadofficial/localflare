@@ -26,8 +26,9 @@ function formatValue(value: unknown): { formatted: string; isJson: boolean } {
 }
 
 export function KVExplorer() {
-  const [selectedNs, setSelectedNs] = useState<string | null>(null)
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const playground = import.meta.env.MODE === 'playground'
+  const [selectedNs, setSelectedNs] = useState<string | null>(playground ? 'CACHE' : null)
+  const [selectedKey, setSelectedKey] = useState<string | null>(playground ? 'cart:1048' : null)
   const [searchPrefix, setSearchPrefix] = useState("")
   const [newKey, setNewKey] = useState("")
   const [newValue, setNewValue] = useState("")
@@ -136,7 +137,7 @@ export function KVExplorer() {
         </div>
       </div>
 
-      <div className="flex-1 flex min-h-0">
+      <div className="studio-panels flex-1 flex min-h-0">
         {/* Namespace List */}
         <div className="w-52 border-r border-kumo-line flex flex-col bg-kumo-elevated">
           <div className="px-3 py-2.5 border-b border-kumo-line">
@@ -271,7 +272,7 @@ export function KVExplorer() {
           ) : selectedKey ? (
             <div className="flex flex-col h-full">
               {/* Key Header */}
-              <div className="px-6 py-4 border-b border-kumo-line flex items-start justify-between gap-4">
+              <div className="px-6 py-4 border-b border-kumo-line flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <KeyIcon size={16} className="text-kv shrink-0" />

@@ -1,7 +1,7 @@
 {
   "name": "localflare",
   "version": "0.5.0",
-  "description": "Local development dashboard for Cloudflare Workers",
+  "description": "Local development and testing for Cloudflare Workers. Start a Worker or attach Localflare Studio to an existing project.",
   "type": "module",
   "bin": {
     "localflare": "./dist/index.js"
@@ -48,7 +48,7 @@
     "type": "git",
     "url": "https://github.com/rohanprasadofficial/localflare"
   },
-  "homepage": "https://github.com/rohanprasadofficial/localflare#readme",
+  "homepage": "https://localflare.dev",
   "publishConfig": {
     "access": "public"
   }

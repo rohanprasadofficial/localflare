@@ -45,19 +45,10 @@ export function createDORoutes() {
     try {
       const body = await c.req.json<{ name?: string; id?: string }>()
 
-      if (body.id) {
-        // Validate and return hex string ID
-        const doId = namespace.idFromString(body.id)
-        return c.json({ id: doId.toString() })
-      } else if (body.name) {
-        // Generate ID from name
-        const doId = namespace.idFromName(body.name)
-        return c.json({ id: doId.toString() })
-      } else {
-        // Generate a new unique ID
-        const doId = namespace.newUniqueId()
-        return c.json({ id: doId.toString() })
-      }
+      const doId = body.id
+        ? namespace.idFromString(body.id)
+        : body.name ? namespace.idFromName(body.name) : namespace.newUniqueId()
+      return c.json({ id: doId.toString(), class_name: doConfig.className })
     } catch (error) {
       return c.json({ error: String(error) }, 500)
     }
