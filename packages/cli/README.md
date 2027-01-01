@@ -50,7 +50,7 @@ localflare attach [configPath] [options]
 | `--no-tui` | Use plain output in default mode. |
 | `-h, --help` | Show command help. |
 
-## Diagnose a project (development build)
+## Diagnose a project
 
 ```sh
 localflare doctor --json

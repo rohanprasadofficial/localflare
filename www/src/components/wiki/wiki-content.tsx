@@ -255,7 +255,7 @@ function AgentGuide() {
       ]} />
       <P>Read the <a href="/llms.txt">plain-text agent guide</a>. This uses the CLI and local HTTP API, not an MCP server. A prompt is not a permission boundary: review commands and keep sensitive payloads out of the agent context.</P>
       <H2>Inspect a session without Studio</H2>
-      <P>With the development build, check <Link to="/docs/cli-doctor">project diagnostics</Link> first. Then use the actual loopback port printed by Localflare. For example, for a launch on port 8787:</P>
+      <P>With Localflare 0.6.0 or newer, check <Link to="/docs/cli-doctor">project diagnostics</Link> first. Then use the actual loopback port printed by Localflare. For example, for a launch on port 8787:</P>
       <CodeBlock title="Terminal">{`curl -i http://127.0.0.1:8787/__localflare/health
 # Only if X-Localflare-Agent is /__localflare/agent:
 curl -fsS http://127.0.0.1:8787/__localflare/agent`}</CodeBlock>
@@ -986,7 +986,7 @@ function CLICommandsSection() {
       <P>Run Localflare API alongside an existing dev server. See the <strong>Attach Mode</strong> section for details.</P>
       <CodeBlock title="Terminal">{`localflare attach [configPath] [options]`}</CodeBlock>
       <H2>localflare doctor</H2>
-      <P>Use <Link to="/docs/cli-doctor">project diagnostics</Link> in the development build to check a target before starting Localflare.</P>
+      <P>Use <Link to="/docs/cli-doctor">project diagnostics</Link> to check a target before starting Localflare.</P>
     </Section>
   );
 }
@@ -995,7 +995,7 @@ function DoctorSection() {
   return (
     <Section id="cli-doctor">
       <H1>Project diagnostics</H1>
-      <P>Available in the development build. Run the read-only doctor from a Worker package to check expected state paths, account conflicts and remote binding risks before starting a session.</P>
+      <P>Available since Localflare 0.6.0. Run the read-only doctor from a Worker package to check expected state paths, account conflicts and remote binding risks before starting a session.</P>
       <CodeBlock title="Terminal">{`localflare doctor --json
 localflare doctor --env test --persist-to ../../.wrangler/state
 localflare doctor --url http://localhost:5173 --worker web --json`}</CodeBlock>

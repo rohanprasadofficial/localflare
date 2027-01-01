@@ -40,7 +40,7 @@ server running. Do not deploy, read secrets or change application data.
 
 The [agent guide](www/public/llms.txt) explains how to choose a mode, verify the target and distinguish a working connection from a passing application test. No MCP server is required.
 
-**Headless discovery (development build):** run `localflare doctor --json` before launch. Then check `GET /__localflare/health` on the printed loopback port. If the `X-Localflare-Agent` header is `/__localflare/agent`, GET that exact path on the same origin. Its versioned JSON describes the Worker, launch or attach mode, and binding names with inspection paths. It omits variables and resource IDs. Discovery does not authorize data access or verify remote targets. On older versions, follow the legacy checks in the agent guide.
+**Headless discovery (0.6.0+):** run `npx localflare doctor --json` before launch. Then check `GET /__localflare/health` on the printed loopback port. If the `X-Localflare-Agent` header is `/__localflare/agent`, GET that exact path on the same origin. Its versioned JSON describes the Worker, launch or attach mode, and binding names with inspection paths. It omits variables and resource IDs. Discovery does not authorize data access or verify remote targets. On older versions, follow the legacy checks in the agent guide.
 
 ## Quick start
 
@@ -104,7 +104,7 @@ pnpm -s playground:check
 
 The command prints JSON and exits nonzero on failure. It checks D1, KV, R2, Durable Objects, Queues, Network and Tail Logs. It intentionally requests a missing user to exercise error reporting. Analytics and Workers AI use mock data; these checks do **not** exercise a cloud account.
 
-In the playground overview, try **Workers AI** to see chat, streaming text, tool calls and 384-dimensional embeddings. Test failure handling with a `429`, a `504`, missing tool arguments or an interrupted stream. These are fixed response shapes, not local inference. For a project-level preflight, see [doctor in the development CLI](packages/cli/README.md#diagnose-a-project-development-build).
+In the playground overview, try **Workers AI** to see chat, streaming text, tool calls and 384-dimensional embeddings. Test failure handling with a `429`, a `504`, missing tool arguments or an interrupted stream. These are fixed response shapes, not local inference. For a project-level preflight, see [the CLI diagnostics guide](packages/cli/README.md#diagnose-a-project).
 
 **Follow a message through the playground:** send a message to `TASKS` in Studio. Open **D1 → DB → SQL Query** and run:
 

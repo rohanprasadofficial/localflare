@@ -12,7 +12,7 @@ import { parseWranglerConfig } from '../../packages/core/dist/index.js'
 const require = createRequire(import.meta.url)
 const demo = fileURLToPath(new URL('../../demo-app/', import.meta.url))
 const wrangler = createRequire(join(demo, 'package.json')).resolve('wrangler/bin/wrangler.js')
-const workspace = fileURLToPath(new URL('../../packages/cli/dist/index.js', import.meta.url))
+const workspace = process.env.LOCALFLARE_TEST_CLI ?? fileURLToPath(new URL('../../packages/cli/dist/index.js', import.meta.url))
 
 test('the built CLI reports its own package version from a Worker directory', () => {
   const { name, version } = require('../../packages/cli/package.json')

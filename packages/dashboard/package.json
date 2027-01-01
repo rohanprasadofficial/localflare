@@ -1,6 +1,6 @@
 {
   "name": "localflare-dashboard",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Localflare Studio — inspect Cloudflare Worker bindings, requests and logs during local development.",
   "type": "module",
   "scripts": {

@@ -10,6 +10,39 @@ permissions:
   contents: read
 
 jobs:
+  packaged-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter localflare... build
+      - run: pnpm --filter localflare-dashboard build
+      - name: Install the three packed packages as a consumer
+        shell: pwsh
+        run: |
+          $consumer = Join-Path $env:RUNNER_TEMP 'Localflare Consumer'
+          New-Item -ItemType Directory -Path $consumer | Out-Null
+          foreach ($pkg in 'core', 'api', 'cli') {
+            pnpm --dir "packages/$pkg" pack --pack-destination "$consumer"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $archives = (Get-ChildItem -Path $consumer -Filter '*.tgz').FullName
+          if ($archives.Count -ne 3) { throw 'Missing release package' }
+          npm install --prefix "$consumer" --ignore-scripts --no-save --no-audit --no-fund @archives
+      - name: Check launch, attach, discovery and upgrade from 0.5.1
+        env:
+          PW_CHANNEL: chrome
+          LOCALFLARE_TEST_CLI: ${{ runner.temp }}/Localflare Consumer/node_modules/localflare/dist/index.js
+        run: pnpm --filter studio-compat exec playwright test studio.spec.mjs --grep 'built CLI|0[.]5[.]1:|workspace:|an agent|explicit D1 root'
+
   compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 15
