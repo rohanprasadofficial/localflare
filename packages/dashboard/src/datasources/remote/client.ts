@@ -2,6 +2,7 @@
 import type { CloudflareCredentials } from '../types'
 
 const CF_API_BASE = '/cf-api'
+export const hostedStudio = typeof window !== 'undefined' && window.location.hostname === 'studio.localflare.dev'
 
 interface CloudflareApiError {
   code: number
@@ -36,12 +37,17 @@ export class CloudflareClient {
     this.apiToken = credentials.apiToken
   }
 
+  private get authorization() {
+    if (hostedStudio) throw new Error('Hosted Studio has no Cloud Mode connector.')
+    return `Bearer ${this.apiToken}`
+  }
+
   async fetch<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const url = `${CF_API_BASE}/accounts/${this.accountId}${endpoint}`
     const response = await fetch(url, {
       ...options,
       headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
+        'Authorization': this.authorization,
         'Content-Type': 'application/json',
         ...options?.headers,
       },
@@ -69,7 +75,7 @@ export class CloudflareClient {
     const response = await fetch(url, {
       ...options,
       headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
+        'Authorization': this.authorization,
         'Content-Type': 'application/json',
         ...options?.headers,
       },
@@ -96,7 +102,7 @@ export class CloudflareClient {
     const response = await fetch(url, {
       ...options,
       headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
+        'Authorization': this.authorization,
         ...options?.headers,
       },
     })
@@ -108,15 +114,19 @@ export class CloudflareClient {
     return response
   }
 
-  async validate(): Promise<{ valid: boolean; email?: string }> {
-    try {
-      const response = await fetch(`${CF_API_BASE}/accounts/${this.accountId}/tokens/verify`, {
-        headers: { 'Authorization': `Bearer ${this.apiToken}` },
-      })
-      const data = await response.json() as CloudflareEnvelope<{ id: string; status: string }>
-      return { valid: data.success && data.result?.status === 'active' }
-    } catch {
-      return { valid: false }
+  async validate(kind: 'user' | 'account' = 'account'): Promise<{ valid: boolean }> {
+    const owner = kind === 'user' ? 'user' : `accounts/${encodeURIComponent(this.accountId)}`
+    const response = await fetch(`${CF_API_BASE}/${owner}/tokens/verify`, {
+      headers: { 'Authorization': this.authorization },
+      redirect: 'error',
+    })
+    const data = response.headers.get('content-type')?.includes('application/json')
+      ? await response.json().catch(() => null) as CloudflareEnvelope<{ status: string }> | null
+      : null
+    if (response.status === 429) throw new Error('Cloudflare rate limited verification. Try again later.')
+    if (typeof data?.success !== 'boolean' || response.status >= 500 || (data.success && !data.result?.status)) {
+      throw new Error('Cloud Mode is unavailable. Check the Studio API proxy, not your token permissions.')
     }
+    return { valid: response.ok && data.success && data.result?.status === 'active' }
   }
 }

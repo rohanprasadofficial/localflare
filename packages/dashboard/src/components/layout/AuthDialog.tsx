@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { Button, Dialog } from '@cloudflare/kumo'
 import { useAuth } from '@/datasources'
-import { CloudflareClient } from '@/datasources/remote/client'
+import { CloudflareClient, hostedStudio } from '@/datasources/remote/client'
 
 interface AuthDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSuccess?: () => void
 }
 
-export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
+export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
   const { credentials, setCredentials, clearCredentials, isAuthenticated } = useAuth()
   const [apiToken, setApiToken] = useState(credentials?.apiToken ?? '')
+  const [tokenKind, setTokenKind] = useState<'user' | 'account'>(credentials?.tokenKind ?? 'user')
   const [accountId, setAccountId] = useState(credentials?.accountId ?? '')
   const [r2AccessKeyId, setR2AccessKeyId] = useState(credentials?.r2AccessKeyId ?? '')
   const [isValidating, setIsValidating] = useState(false)
@@ -30,7 +30,7 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
 
     try {
       const client = new CloudflareClient({ apiToken: apiToken.trim(), accountId: accountId.trim() })
-      const { valid } = await client.validate()
+      const { valid } = await client.validate(tokenKind)
 
       if (!valid) {
         setError('Invalid API token. Please check your token and try again.')
@@ -39,12 +39,13 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
 
       setCredentials({
         apiToken: apiToken.trim(),
+        tokenKind,
         accountId: accountId.trim(),
         r2AccessKeyId: r2AccessKeyId.trim() || undefined,
       })
-      onSuccess?.()
-    } catch {
-      setError('Failed to validate credentials. Please check your network connection.')
+      onOpenChange(false)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not reach the Cloud Mode connector.')
     } finally {
       setIsValidating(false)
     }
@@ -57,6 +58,25 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
     setR2AccessKeyId('')
     setError(null)
     onOpenChange(false)
+  }
+
+  // Only the Vite dev server has a /cf-api proxy. Do not send tokens to the hosted SPA.
+  if (hostedStudio) {
+    return (
+      <Dialog.Root open={open} onOpenChange={onOpenChange}>
+        <Dialog className="max-w-md p-6">
+          <Dialog.Title className="text-lg font-semibold">Cloud Mode is unavailable here</Dialog.Title>
+          <Dialog.Description className="my-4 text-sm text-kumo-strong">
+            Hosted Studio does not have a Cloudflare API connector. Use Local mode, or run the Studio
+            development server for Cloud Mode. No token is needed for local inspection.
+          </Dialog.Description>
+          <div className="flex items-center justify-between">
+            {isAuthenticated && <Button variant="ghost" onClick={handleDisconnect}>Disconnect</Button>}
+            <Button onClick={() => onOpenChange(false)}>Close</Button>
+          </div>
+        </Dialog>
+      </Dialog.Root>
+    )
   }
 
   return (
@@ -86,6 +106,14 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
           </div>
 
           <div className="space-y-2">
+            <label htmlFor="token-kind" className="text-sm font-medium">Token type</label>
+            <select id="token-kind" value={tokenKind} onChange={event => setTokenKind(event.target.value === 'account' ? 'account' : 'user')}
+              className="w-full rounded-md border border-kumo-line bg-kumo-base px-3 py-2 text-sm">
+              <option value="user">User API token</option>
+              <option value="account">Account API token</option>
+            </select>
+          </div>
+          <div className="space-y-2">
             <label htmlFor="api-token" className="text-sm font-medium text-kumo-default">
               API Token
             </label>
@@ -98,8 +126,7 @@ export function AuthDialog({ open, onOpenChange, onSuccess }: AuthDialogProps) {
               className="w-full rounded-md border border-kumo-line bg-kumo-base px-3 py-2 text-sm text-kumo-default placeholder:text-kumo-subtle focus:border-kumo-brand focus:outline-none focus:ring-1 focus:ring-kumo-brand"
             />
             <p className="text-xs text-kumo-subtle">
-              Create one at Cloudflare Dashboard &gt; My Profile &gt; API Tokens.
-              Needs permissions: D1 Edit, Workers KV Storage Edit, R2 Edit, Queue Edit.
+              Use the narrowest permissions needed for your selected account and operation.
             </p>
           </div>
 

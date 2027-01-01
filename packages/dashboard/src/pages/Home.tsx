@@ -2,10 +2,11 @@ import { Link } from "react-router-dom"
 import { ArrowRightIcon, ChartBarIcon, GlobeIcon, TerminalIcon } from "@phosphor-icons/react"
 import { useBindings } from "@/hooks"
 import { useMode } from "@/datasources"
-import { localPort, studioPath } from "@/datasources/local/client"
+import { localAddress, studioPath } from "@/datasources/local/client"
 import { DataTableLoading } from "@/components/ui/data-table"
 import { CopyText, LandingPage } from "@/components/landing/LandingPage"
 import { ArchitectureDiagram, getBindingGroups } from "@/components/architecture/ArchitectureView"
+import { PlaygroundAI } from "@/components/ai/PlaygroundAI"
 
 export function Home() {
   const { mode } = useMode()
@@ -32,7 +33,7 @@ export function Home() {
       <div className="studio-frame">
         <header className="studio-heading">
           <span className="studio-tag">
-            {playground ? "Playground · Disposable fixtures" : mode === "remote" ? "Cloud · Live resources" : `Local session · localhost:${localPort}`}
+            {playground ? "Playground · Disposable fixtures" : mode === "remote" ? "Cloud · Live resources" : `Local session · ${localAddress}`}
           </span>
           <h1>{data.name || "Your Worker"}</h1>
           <p>{count} resource bindings · {data.bindings.vars.length} variables</p>
@@ -46,6 +47,7 @@ export function Home() {
             <CopyText text="pnpm -s playground:check" label="Copy command" />
           </section>
         )}
+        {playground && <PlaygroundAI />}
         <section className="studio-architecture" aria-label="Worker bindings">
           {groups.length
             ? <ArchitectureDiagram workerName={data.name} groups={groups} />

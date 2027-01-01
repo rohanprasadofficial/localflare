@@ -153,6 +153,7 @@ export function WikiContent({ activeSection }: { activeSection: string }) {
     // CLI Reference (moved up for visibility)
     'cli': <CLISection />,
     'cli-commands': <CLICommandsSection />,
+    'cli-doctor': <DoctorSection />,
     'cli-attach-mode': <CLIAttachModeSection />,
     'cli-options': <CLIOptionsSection />,
     'cli-examples': <CLIExamplesSection />,
@@ -276,8 +277,21 @@ pnpm playground`}</CodeBlock>
         ['Durable Objects', 'Open the sample counter and send /increment, then read /storage.'],
         ['Queues', 'Send a test message to TASKS and check its receipt in D1.'],
         ['Network and logs', 'Run the checks again and compare successful requests with the intentional 404.'],
+        ['Workers AI', 'Try chat, streaming text, a tool call, embeddings and a simulated rate limit from the playground overview.'],
         ['Analytics', 'Use the built-in sample dashboards. These are mock results, not account metrics.'],
       ]} />
+      <H2>Test AI responses without inference</H2>
+      <P>Open a scenario in Studio or request a fixture directly. Only the disposable playground configuration enables these routes. The sample returns fixed responses without calling a model or executing tools.</P>
+      <CodeBlock title="Terminal">{`curl http://127.0.0.1:8799/api/ai/chat
+curl -N http://127.0.0.1:8799/api/ai/stream
+curl http://127.0.0.1:8799/api/ai/tool
+curl http://127.0.0.1:8799/api/ai/embedding
+curl -i http://127.0.0.1:8799/api/ai/rate-limit
+curl -i http://127.0.0.1:8799/api/ai/timeout
+curl http://127.0.0.1:8799/api/ai/bad-tool
+curl -N http://127.0.0.1:8799/api/ai/interrupted`}</CodeBlock>
+      <P>The timeout returns an immediate 504. The invalid tool call omits the required order ID. The interrupted stream ends without a <Code>[DONE]</Code> frame, so clients should not mark the response complete.</P>
+      <P>Use the two 384-element vectors to check shape, not similarity. Check <Code>Retry-After</Code> on the 429 response. Real <a href="https://developers.cloudflare.com/workers-ai/configuration/bindings/">Workers AI inference</a> is remote even during local development and can incur charges. The playground does not intercept your app’s binding calls.</P>
       <Callout type="info">Stop the launcher with Ctrl+C. Restart for fresh Worker storage. Studio preferences and analytics dashboards live in the browser separately. Cloud credentials and deployments are not part of this exercise.</Callout>
     </Section>
   );
@@ -964,6 +978,27 @@ function CLICommandsSection() {
       <H2>localflare attach</H2>
       <P>Run Localflare API alongside an existing dev server. See the <strong>Attach Mode</strong> section for details.</P>
       <CodeBlock title="Terminal">{`localflare attach [configPath] [options]`}</CodeBlock>
+      <H2>localflare doctor</H2>
+      <P>Use <Link to="/docs/cli-doctor">project diagnostics</Link> in the development build to check a target before starting Localflare.</P>
+    </Section>
+  );
+}
+
+function DoctorSection() {
+  return (
+    <Section id="cli-doctor">
+      <H1>Project diagnostics</H1>
+      <P>Available in the development build. Run the read-only doctor from a Worker package to check expected state paths, account conflicts and remote binding risks before starting a session.</P>
+      <CodeBlock title="Terminal">{`localflare doctor --json
+localflare doctor --env test --persist-to ../../.wrangler/state
+localflare doctor --url http://localhost:5173 --worker web --json`}</CodeBlock>
+      <P>The optional URL reads the running server’s <a href="https://developers.cloudflare.com/workers/local-development/local-explorer/">Local Explorer</a> registry over loopback. This requires Wrangler 4.118.0+ or the Cloudflare Vite plugin 1.50.0+, including sessions started by <Code>cf dev</Code>. It skips peers and never executes <Code>cloudflare.config.ts</Code>. Select a single Worker if your session has multiple entries.</P>
+      <Table headers={['Status', 'Meaning']} rows={[
+        ['ok', 'No problem detected by these checks. This does not prove storage identity or offline operation.'],
+        ['review', 'Check hints for other state roots, mismatches or remote services before proceeding.'],
+        ['error', 'The check could not run. Check the file, environment and dev server URL.'],
+      ]} />
+      <Callout type="warning">A local Worker can call remote services. Workers AI and Vectorize have no built-in local simulation. Use the <Link to="/docs/playground">sample fixtures</Link> for offline response tests.</Callout>
     </Section>
   );
 }
@@ -1002,7 +1037,7 @@ function CLIAttachModeSection() {
         },
         {
           title: 'Shared state directory',
-          content: <>Both workers read/write to the same <Code>.wrangler/state</Code> directory</>
+          content: <>Match the app’s persistence path. Use <Code>--persist-to</Code> before any <Code>--</Code> separator, relative to the directory where you run Localflare. Identical D1 IDs in different directories can contain different rows.</>
         },
         {
           title: 'Dashboard connects',
@@ -1356,7 +1391,7 @@ function CloudModeSection() {
         Cloud Mode uses live Cloudflare resources. It is separate from the local playground and the agent’s read-only configuration review.
       </P>
       <Callout type="warning">
-        Hosted authentication has a <a href="https://github.com/rohanprasadofficial/localflare/issues/59">known connection issue</a>. Do not increase token permissions to resolve a non-JSON response. Use a dedicated test account for any remote writes.
+        Hosted Studio lacks a <a href="https://github.com/rohanprasadofficial/localflare/issues/59">Cloud Mode connector</a>. Do not enter credentials there. Cloud Mode requires the Studio development server with its API proxy and a dedicated test account for any writes.
       </Callout>
     </Section>
   );
@@ -1367,9 +1402,8 @@ function CloudOverviewSection() {
     <Section id="cloud-overview">
       <H1>Cloud Mode Overview</H1>
       <P>
-        Cloud Mode lets you switch between your local development environment and your live Cloudflare
-        account with a single click. Use the <Code>Local</Code> / <Code>Remote</Code> toggle in the
-        dashboard header to switch modes instantly.
+        The Studio development server can switch between local storage and a live Cloudflare account.
+        Choose <Code>Cloud</Code> in the sidebar to connect. Hosted Studio and the sample playground do not provide this connector.
       </P>
 
       <H2>Why Cloud Mode?</H2>
@@ -1378,7 +1412,6 @@ function CloudOverviewSection() {
         'Browse R2 buckets and preview files directly in the Localflare UI',
         'Check KV namespace values across environments',
         'Monitor Queue configurations',
-        'Compare local and production data side by side',
       ]} />
 
       <H2>Key Features</H2>
@@ -1402,14 +1435,14 @@ function CloudSetupSection() {
     <Section id="cloud-setup">
       <H1>Setup & Authentication</H1>
       <P>
-        Cloud Mode requires a Cloudflare API token and your Account ID to connect.
+        Cloud Mode requires the Studio development server, a Cloudflare API token and the account ID. In the connection dialog, choose the token type that matches its owner. Local inspection does not require a token.
       </P>
 
       <H2>Creating an API Token</H2>
       <Steps items={[
         {
           title: 'Go to Cloudflare Dashboard',
-          content: 'Navigate to My Profile > API Tokens (not the account-level tokens page).',
+          content: 'For a user token, go to My Profile > API Tokens. For an account-owned token, use the account’s API Tokens page.',
         },
         {
           title: 'Create a Custom Token',
@@ -1448,11 +1481,11 @@ function CloudSetupSection() {
       <Steps items={[
         {
           title: 'Click the Cloud button',
-          content: 'In the dashboard header, click the cloud icon or the "Remote" toggle.',
+          content: 'Use the Cloud button in the sidebar of the Studio development server.',
         },
         {
           title: 'Enter your credentials',
-          content: 'Paste your API Token and Account ID.',
+          content: 'Choose the matching token type and enter the account ID and API token. This Studio origin saves credentials in browser storage until you disconnect.',
         },
         {
           title: 'Connect',
@@ -1483,8 +1516,8 @@ function CloudSetupSection() {
           content: 'Create a token with Object Read & Write permissions for the buckets you need.',
         },
         {
-          title: 'Copy the Access Key ID and Secret',
-          content: 'Enter these in the Localflare Cloud Mode settings.',
+          title: 'Copy the Access Key ID',
+          content: 'Enter only the Access Key ID in Cloud Mode settings. Do not enter the secret key. Studio requests temporary credentials for the selected bucket.',
         },
       ]} />
     </Section>
@@ -1737,9 +1770,8 @@ function FAQSection() {
 
       <H3>Can I use Localflare with my production Cloudflare account?</H3>
       <P>
-        Yes! Cloud Mode lets you connect to your live Cloudflare account and browse production D1
-        databases, KV namespaces, R2 buckets, and Queues. Toggle between Local and Remote mode
-        in the dashboard header. You'll need a Cloudflare API token with the appropriate permissions.
+        Only the Studio development server provides the <Link to="/docs/cloud-setup">Cloud Mode connector</Link>.
+        It accesses live resources. Prefer a dedicated test account and limit permissions to the tasks you need.
       </P>
 
       <H3>Does Localflare modify my code?</H3>

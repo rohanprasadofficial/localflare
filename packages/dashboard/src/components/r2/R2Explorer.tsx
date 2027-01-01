@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   FolderIcon,
   FileIcon,
@@ -209,12 +209,19 @@ export function R2Explorer() {
     staleTime: 5 * 60 * 1000,
   })
 
-  const { data: objects, isLoading: loadingObjects, refetch: refetchObjects } = useQuery({
-    queryKey: queryKeys.r2.objects(mode, selectedBucket ?? ''),
-    queryFn: () => selectedBucket ? ds.r2.listObjects(selectedBucket) : null,
+  const {
+    data, isLoading: loadingObjects, refetch: refetchObjects, fetchNextPage,
+    hasNextPage, isFetching, isError, isFetchNextPageError,
+  } = useInfiniteQuery({
+    queryKey: [...queryKeys.r2.objects(mode, selectedBucket ?? ''), 'pages'],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => ds.r2.listObjects(selectedBucket!, { cursor: pageParam }),
+    getNextPageParam: (last, _pages, _param, params) =>
+      last.truncated && last.cursor && !params.includes(last.cursor) ? last.cursor : undefined,
     enabled: !!selectedBucket,
     staleTime: 2 * 60 * 1000,
   })
+  const objects = data?.pages.flatMap(page => page.objects) ?? []
 
   const { data: objectMeta } = useQuery({
     queryKey: queryKeys.r2.objectMeta(mode, selectedBucket ?? '', selectedObject ?? ''),
@@ -348,7 +355,7 @@ export function R2Explorer() {
     )
   }
 
-  const totalSize = objects?.objects?.reduce((acc, obj) => acc + obj.size, 0) ?? 0
+  const totalSize = objects.reduce((acc, obj) => acc + obj.size, 0)
 
   return (
     <div
@@ -377,7 +384,7 @@ export function R2Explorer() {
           <div>
             <h2 className="text-sm font-semibold">R2 Storage</h2>
             <p className="text-[11px] text-kumo-strong">
-              {objects?.objects?.length ?? 0} objects · {formatBytes(totalSize)}
+              {objects.length} objects{hasNextPage ? ' loaded' : ''} · {formatBytes(totalSize)}
             </p>
           </div>
         </div>
@@ -487,12 +494,15 @@ export function R2Explorer() {
               <div className="flex items-center justify-center py-8 text-kumo-strong text-sm">
                 Loading...
               </div>
-            ) : objects?.objects?.length ? (
+            ) : objects.length ? (
               <FileTree
-                objects={objects.objects.map((obj) => ({ key: obj.key, size: obj.size }))}
+                key={selectedBucket}
+                objects={objects}
                 selectedPath={selectedObject}
                 onSelect={handleTreeSelect}
               />
+            ) : isError ? (
+              <p role="alert" className="p-4 text-sm">Could not load objects. Refresh to retry.</p>
             ) : (
               <div className="flex flex-col items-center justify-center py-12 text-kumo-strong">
                 <FolderIcon size={40} className="opacity-30 mb-2" />
@@ -508,6 +518,13 @@ export function R2Explorer() {
               </div>
             )}
           </ScrollArea>
+          {hasNextPage && (
+            <div className="border-t border-kumo-line p-2">
+              <Button className="w-full" variant="secondary" size="sm" disabled={isFetching} onClick={() => fetchNextPage()}>
+                {isFetchNextPageError ? 'Retry loading objects' : isFetching ? 'Loading...' : 'Load more objects'}
+              </Button>
+            </div>
+          )}
           </div>
         </ResizablePanel>
 

@@ -40,7 +40,7 @@ function DataTableSkeleton({ columns }: { columns: number }) {
   )
 }
 
-export function DataTable<T extends Record<string, unknown>>({
+export function DataTable<T extends object>({
   columns,
   data,
   isLoading = false,

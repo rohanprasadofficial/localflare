@@ -25,6 +25,7 @@ const clients = [
   { version: '0.3.1', cli: require.resolve('localflare-031/dist/index.js'), format: 'jsonc' },
   { version: '0.4.2', cli: require.resolve('localflare-042/dist/index.js'), format: 'toml', customState: true, network: true },
   { version: '0.5.0', cli: require.resolve('localflare-050/dist/index.js'), format: 'jsonc', customState: true, network: true },
+  { version: '0.5.1', cli: require.resolve('localflare-051/dist/index.js'), format: 'jsonc', customState: true, network: true },
   { version: 'workspace', cli: workspace, format: 'json', customState: true, network: true },
 ]
 
@@ -39,7 +40,7 @@ async function freePort() {
 async function withWorker(project, cli, attach, use) {
   const port = await freePort()
   const base = `http://127.0.0.1:${port}`
-  const options = `--port ${port} --no-open${project.state ? ` --persist-to ${project.state}` : ''}`
+  const options = `--port ${port} --no-open${project.state ? ` --persist-to "${project.state}"` : ''}`
   const args = attach ? `attach ${options}` : `${options} --no-tui -- --local --ip 127.0.0.1`
   const { commands: [worker], result } = concurrently([{
     command: `node "${cli}" ${args}`,
@@ -64,8 +65,8 @@ async function withWorker(project, cli, attach, use) {
   }
 }
 
-async function fixture(root, format, customState) {
-  const cwd = join(root, 'app')
+async function fixture(root, format, customState, workspaceBuild = false) {
+  const cwd = join(root, workspaceBuild ? 'Example App' : 'app')
   const name = `compat-${root.slice(-6).toLowerCase()}`
   const env = {
     HOME: root, XDG_CONFIG_HOME: root, WRANGLER_SEND_METRICS: 'false',
@@ -76,9 +77,14 @@ async function fixture(root, format, customState) {
   await cp(join(demo, 'migrations'), join(cwd, 'migrations'), { recursive: true })
   await symlink(join(demo, 'node_modules'), join(cwd, 'node_modules'), 'junction')
   const config = join(demo, 'wrangler.toml')
+  const configData = { ...parseWranglerConfig(config), name }
+  if (workspaceBuild) {
+    configData.account_id = 'a'.repeat(32)
+    configData.vars.LOCALFLARE_PLAYGROUND = '1'
+  }
   const text = format === 'toml'
     ? (await readFile(config, 'utf8')).replace('name = "demo-app"', `name = "${name}"`)
-    : `${format === 'jsonc' ? '// Worker configuration\n' : ''}${JSON.stringify({ ...parseWranglerConfig(config), name })}`
+    : `${format === 'jsonc' ? '// Worker configuration\n' : ''}${JSON.stringify(configData)}`
   const files = {
     [`wrangler.${format}`]: text,
     '.gitignore': '.wrangler/\n.localflare/\n',
@@ -86,7 +92,7 @@ async function fixture(root, format, customState) {
     'src/worker/index.ts': await readFile(join(demo, 'src/worker/index.ts'), 'utf8'),
   }
   for (const [file, contents] of Object.entries(files)) await writeFile(join(cwd, file), contents)
-  const state = customState ? '../shared-state' : null
+  const state = customState ? (workspaceBuild ? '../shared state' : '../shared-state') : null
   const args = [wrangler, 'd1', 'migrations', 'apply', 'DB', '--local']
   if (state) args.push('--persist-to', state)
   execFileSync(process.execPath, args, {
@@ -136,8 +142,27 @@ for (const { version, cli, format, customState, network } of clients) {
     }
     let project
     try {
-      project = await fixture(root, format, customState)
+      project = await fixture(root, format, customState, cli === workspace)
       await withWorker(project, cli, false, async ({ base, port }) => {
+        if (cli === workspace) {
+          for (const origin of ['http://127.0.0.1:5174', 'http://[::1]:5174', 'http://127.0.0.1:5176']) {
+            const preflight = await request.fetch(`${base}/__localflare/bindings`, {
+              method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'GET' },
+            })
+            expect(preflight.headers()['access-control-allow-origin']).toBe(origin.endsWith(':5174') ? origin : undefined)
+          }
+          const chat = await request.get(`${base}/api/ai/chat`)
+          expect(chat.headers()['x-localflare-fixture']).toBe('workers-ai')
+          const frames = await (await request.get(`${base}/api/ai/stream`)).text()
+          expect(frames.trim().split('\n\n').at(-1)).toBe('data: [DONE]')
+          expect((await (await request.get(`${base}/api/ai/embedding`)).json()).shape).toEqual([2, 384])
+          expect((await request.get(`${base}/api/ai/rate-limit`)).status()).toBe(429)
+          expect((await request.get(`${base}/api/ai/timeout`)).status()).toBe(504)
+        } else if (version === '0.5.1') {
+          expect((await (await request.get(`${base}/api`)).json()).endpoints).not.toHaveProperty('aiFixtures')
+          expect((await request.get(`${base}/api/ai/chat`)).status()).toBe(404)
+          expect((await request.get(`${base}/api/counter/compat/storage`)).status()).toBe(404)
+        }
         expect((await request.put(`${base}/api/kv/compat-key`, { data: { value: `saved-${version}` } })).ok()).toBe(true)
         expect((await request.put(`${base}/api/files/compat.txt`, { data: 'Local fixture' })).ok()).toBe(true)
         await openStudio(port)
@@ -177,6 +202,9 @@ for (const { version, cli, format, customState, network } of clients) {
       })
 
       await withWorker(project, cli, true, async ({ port }) => {
+        if (cli === workspace) {
+          expect(parseWranglerConfig(join(project.cwd, '.localflare/wrangler.toml')).account_id).toBe('a'.repeat(32))
+        }
         await openStudio(port)
         await expect(main.getByRole('link', { name: /D1 Databases/ })).toHaveAttribute('href', `/d1?port=${port}`)
         await main.getByRole('link', { name: /Analytics Explorer/ }).click()
@@ -205,6 +233,57 @@ for (const { version, cli, format, customState, network } of clients) {
   })
 }
 
+test('attach selects the explicit D1 root, not another local copy of the same database', async ({ request }) => {
+  const root = await mkdtemp(join(tmpdir(), 'localflare-roots-'))
+  try {
+    const project = await fixture(root, 'json', true)
+    const query = async (base, sql) => {
+      const response = await request.post(`${base}/__localflare/d1/DB/query`, { data: { sql } })
+      expect(response.ok()).toBe(true)
+      return (await response.json()).results
+    }
+    await withWorker({ ...project, state: null }, workspace, true, async ({ base }) => {
+      await query(base, "CREATE TABLE users AS SELECT 'Package copy' AS name")
+    })
+    await withWorker(project, workspace, true, async ({ base }) => {
+      expect(await query(base, 'SELECT name FROM users ORDER BY id LIMIT 1')).toEqual([{ name: 'Alice Johnson' }])
+    })
+    await withWorker({ ...project, state: null }, workspace, true, async ({ base }) => {
+      expect(await query(base, 'SELECT name FROM users')).toEqual([{ name: 'Package copy' }])
+    })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('Studio preserves the explicit IPv4 or IPv6 loopback host and API port', async ({ page }) => {
+  const unexpected = []
+  for (const host of ['127.0.0.1', '[::1]']) {
+    const studio = `http://${host}:5174`
+    const api = `http://${host}:17899`
+    await page.route('**/*', async route => {
+      const { origin, pathname } = new URL(route.request().url())
+      if (origin === studio && !pathname.startsWith('/__localflare/')) {
+        const response = await route.fetch({ url: `http://localhost:5174${pathname}` })
+        return route.fulfill({ response })
+      }
+      if (origin === api && pathname === '/__localflare/bindings') {
+        const headers = { 'Access-Control-Allow-Origin': studio, 'Access-Control-Allow-Headers': 'Content-Type' }
+        if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+        const bindings = { d1: [], kv: [], r2: [], durableObjects: [], queues: { producers: [], consumers: [] }, vars: [] }
+        return route.fulfill({ headers, json: { name: 'loopback', bindings } })
+      }
+      unexpected.push(origin + pathname)
+      return route.abort()
+    })
+    await page.goto(`${studio}/?port=17899`)
+    await expect(page.getByText(`Local session · ${host}:17899`)).toBeVisible()
+    await page.goto('about:blank')
+    await page.unrouteAll({ behavior: 'wait' })
+  }
+  expect(unexpected).toEqual([])
+})
+
 test('a missing local server does not switch accounts or overwrite a saved theme', async ({ page }) => {
   const unexpected = []
   await page.addInitScript(() => localStorage.setItem('localflare-theme', 'dark'))
@@ -215,6 +294,7 @@ test('a missing local server does not switch accounts or overwrite a saved theme
     unexpected.push(url.pathname)
     return route.abort()
   })
+
   await page.goto('/')
   await expect(page.getByText('Waiting on localhost:8788')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
@@ -223,6 +303,67 @@ test('a missing local server does not switch accounts or overwrite a saved theme
   await page.keyboard.press('Escape')
   expect(await page.evaluate(() => localStorage.getItem('localflare-datasource-mode'))).toBe('local')
   expect(unexpected).toEqual([])
+})
+
+test.describe('R2', () => {
+  test('can reach nested objects beyond page two and keep bucket cursors separate', async ({ page }) => {
+    const base = 'http://localhost:17895'
+    const cursors = []
+    const keys = Array.from({ length: 204 }, (_, i) => `item-${i}.txt`)
+    keys.push('archive/final.txt')
+    await page.route(`${base}/**`, route => {
+      const { pathname, searchParams } = new URL(route.request().url())
+      const headers = {
+        'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+      }
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+      const json = data => route.fulfill({ json: data, headers })
+      if (pathname === '/__localflare/bindings') return json({ name: 'pagination', bindings: {} })
+      if (pathname === '/__localflare/r2') return json({ buckets: [{ binding: 'FIRST' }, { binding: 'SECOND' }] })
+      if (pathname.endsWith('/SECOND/objects')) return json({ objects: [{ key: 'other.txt', size: 8 }], truncated: false })
+      const key = decodeURIComponent(pathname.split('/FIRST/objects/')[1] ?? '')
+      if (key && route.request().method() === 'DELETE' && keys.includes(key)) {
+        keys.splice(keys.indexOf(key), 1)
+        return json({ success: true })
+      }
+      if (key && route.request().method() === 'PUT') {
+        keys.push(key)
+        return json({ success: true })
+      }
+      if (key.endsWith('/meta')) return json({ key: key.slice(0, -5), size: 1, uploaded: '2026-01-01' })
+      if (keys.includes(key)) return route.fulfill({ headers, body: `Preview: ${key}` })
+      if (!pathname.endsWith('/FIRST/objects')) return route.abort()
+      const cursor = searchParams.get('cursor')
+      cursors.push(cursor)
+      const offset = cursor ? Number(cursor.split(':')[1]) : 0
+      const objects = keys.slice(offset, offset + 100).map(key => ({ key, size: 1 }))
+      return json({ objects, truncated: offset < 200, cursor: offset < 200 ? `next:${offset + 100}` : undefined })
+    })
+    await page.goto('/r2?port=17895')
+    const more = page.getByRole('button', { name: /Load more/ })
+    await expect(page.getByText('item-99.txt')).toBeVisible()
+    await more.click({ timeout: 3000 })
+    await page.getByText('item-199.txt').click()
+    await expect(page.getByText('Preview: item-199.txt')).toBeVisible()
+    await page.getByRole('button', { name: 'SECOND' }).click()
+    await expect(page.getByText('other.txt')).toBeVisible()
+    await expect(more).toHaveCount(0)
+    await page.getByRole('button', { name: 'FIRST' }).click()
+    await more.click()
+    await page.getByText('archive', { exact: true }).click()
+    await page.getByText('final.txt', { exact: true }).click()
+    await expect(page.getByText('Preview: archive/final.txt')).toBeVisible()
+    await expect(more).toHaveCount(0)
+    expect(cursors).toEqual([null, 'next:100', 'next:200'])
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await expect(page.getByText('final.txt', { exact: true })).toHaveCount(0)
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'replacement.txt', mimeType: 'text/plain', buffer: Buffer.from('A'),
+    })
+    await expect(page.getByText('replacement.txt', { exact: true })).toBeVisible()
+    expect(keys.at(-1)).toBe('archive/replacement.txt')
+  })
 })
 
 test('saved cloud mode uses a mocked account, never an implicit local target', async ({ page }) => {

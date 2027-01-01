@@ -37,6 +37,7 @@ export const WIKI_SECTIONS: WikiSection[] = [
     icon: CommandIcon,
     children: [
       { id: 'cli-commands', title: 'Commands' },
+      { id: 'cli-doctor', title: 'Project diagnostics' },
       { id: 'cli-attach-mode', title: 'Attach Mode' },
       { id: 'cli-options', title: 'Options' },
       { id: 'cli-examples', title: 'Examples' },

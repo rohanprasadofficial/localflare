@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "cac": "^6.7.14",
+    "cross-spawn": "^7.0.6",
     "ink": "^6.6.0",
     "ink-spinner": "^5.0.0",
     "localflare-api": "workspace:*",
@@ -26,6 +27,7 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
+    "@types/cross-spawn": "^6.0.6",
     "@types/react": "^19.0.2",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2"

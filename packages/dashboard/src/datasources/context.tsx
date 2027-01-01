@@ -7,6 +7,7 @@ import {
   useEffect,
   type ReactNode,
 } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { DataSource, DataSourceMode, CloudflareCredentials } from './types'
 import { createDataSource } from './factory'
 
@@ -45,6 +46,7 @@ interface DataSourceContextValue {
 const DataSourceContext = createContext<DataSourceContextValue | null>(null)
 
 export function DataSourceProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [mode, setModeState] = useState<DataSourceMode>(loadMode)
   const [credentials, setCredentialsState] = useState<CloudflareCredentials | null>(loadCredentials)
 
@@ -72,13 +74,16 @@ export function DataSourceProvider({ children }: { children: ReactNode }) {
   }, [credentials])
 
   const setCredentials = useCallback((creds: CloudflareCredentials) => {
+    queryClient.removeQueries({ predicate: query => query.queryKey[1] === 'remote' })
     setCredentialsState(creds)
-  }, [])
+    setModeState('remote')
+  }, [queryClient])
 
   const clearCredentials = useCallback(() => {
+    queryClient.removeQueries({ predicate: query => query.queryKey[1] === 'remote' })
     setCredentialsState(null)
     setModeState('local')
-  }, [])
+  }, [queryClient])
 
   const isAuthenticated = credentials !== null
 
