@@ -1,11 +1,12 @@
 import { cac } from 'cac'
 import pc from 'picocolors'
-import { spawn } from 'node:child_process'
+import spawn from 'cross-spawn'
 import { findWranglerConfig, WRANGLER_CONFIG_FILES } from 'localflare-core'
 import { existsSync } from 'node:fs'
-import { resolve, dirname, join } from 'node:path'
+import { resolve, dirname, join, relative } from 'node:path'
 import open from 'open'
 import { version } from '../package.json'
+import { diagnose } from './doctor.js'
 import { setupLocalflareDir, formatBindings } from './shadow-config.js'
 import { startTui, type TuiInstance } from './tui/index.js'
 
@@ -16,6 +17,17 @@ const cli = cac('localflare')
 const rawArgs = process.argv.slice(2)
 const dashDashIndex = rawArgs.indexOf('--')
 const wranglerPassthrough = dashDashIndex >= 0 ? rawArgs.slice(dashDashIndex + 1) : []
+
+function startWrangler(config: string, args: string[]) {
+  // Yarn injects workspace binaries into PATH. npx cannot discover its PnP cache.
+  const pnp = Boolean(process.versions.pnp)
+  const child = spawn(pnp ? 'wrangler' : 'npx', pnp ? args : ['wrangler', ...args], {
+    cwd: dirname(config),
+    stdio: ['inherit', 'pipe', 'pipe'],
+  })
+  child.on('error', error => console.error(`Could not start Wrangler: ${error.message}`))
+  return child
+}
 
 cli
   .command('[configPath]', 'Start Localflare development server')
@@ -90,7 +102,7 @@ cli
       // Build wrangler args
       // Use passthrough args (after --) for any wrangler-specific options
       const wranglerArgs = [
-        'wrangler', 'dev',
+        'dev',
         '-c', shadowConfigPath,  // Localflare API (primary - gets the port)
         '-c', resolvedConfig,    // User's worker (secondary - via service binding)
         '--persist-to', persistPath,
@@ -104,11 +116,7 @@ cli
         console.log('')
       }
 
-      const wranglerProcess = spawn('npx', wranglerArgs, {
-        cwd: dirname(resolvedConfig),
-        stdio: ['inherit', 'pipe', 'pipe'],
-        shell: true,
-      })
+      const wranglerProcess = startWrangler(resolvedConfig, wranglerArgs)
 
       let started = false
       let tui: TuiInstance | null = null
@@ -191,7 +199,7 @@ cli
         const output = data.toString()
         if (tui) {
           tui.addOutput(output)
-        } else if (options.verbose) {
+        } else if (options.verbose || output.includes('ERROR')) {
           process.stderr.write(pc.dim(output))
         }
       })
@@ -287,17 +295,13 @@ cli
         : join(dirname(resolvedConfig), '.wrangler', 'state')
 
       const wranglerArgs = [
-        'wrangler', 'dev',
+        'dev',
         '-c', shadowConfigPath,
         '--persist-to', persistPath,
         '--port', String(apiPort),
       ]
 
-      const wranglerProcess = spawn('npx', wranglerArgs, {
-        cwd: dirname(resolvedConfig),
-        stdio: ['inherit', 'pipe', 'pipe'],
-        shell: true,
-      })
+      const wranglerProcess = startWrangler(resolvedConfig, wranglerArgs)
 
       let started = false
 
@@ -318,7 +322,7 @@ cli
           console.log(`  ${pc.dim('Studio:')}  ${pc.cyan(dashboardUrl)}`)
           console.log('')
           console.log(pc.yellow('  📋 Your main worker should be running separately (wrangler dev, pnpm dev, etc.)'))
-          console.log(pc.yellow('     Both share the same .wrangler/state directory for D1/KV/R2 access'))
+          console.log(pc.yellow(`     Verify your app also uses ${relative(process.cwd(), persistPath) || '.'} for D1/KV/R2.`))
           console.log('')
           console.log(pc.dim('  Press Ctrl+C to stop'))
           console.log('')
@@ -358,6 +362,33 @@ cli
     }
   })
 
+cli
+  .command('doctor [configPath]', 'Inspect configuration, storage paths and remote binding risks without starting a Worker')
+  .option('--json', 'Print structured diagnostics for coding agents')
+  .option('--env <name>', 'Inspect a named Wrangler environment')
+  .option('--persist-to <path>', 'Check a custom state directory')
+  .option('--url <origin>', 'Check the Local Explorer registry of a running loopback server')
+  .option('--worker <name>', 'Select a Worker on the supplied server')
+  .action(async (configPath: string | undefined, options) => {
+    try {
+      const report = await diagnose(configPath, options)
+      if (options.json) {
+        console.log(JSON.stringify(report))
+      } else {
+        console.log(`Localflare · ${report.status} · ${report.config ?? 'live session'}`)
+        console.log(`Worker: ${report.worker ?? 'unknown'} · Expected state: ${report.state.path} (${report.state.source})`)
+        for (const binding of report.bindings) console.log(`  ${binding.name} · ${binding.type} · ${binding.target}`)
+        if (report.live) console.log(`Running: ${report.live.name} · ${report.live.bindings.map(b => b.name).join(', ')}`)
+        for (const hint of report.hints) console.log(`  ${hint.code}: ${hint.message}`)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not inspect this project.'
+      if (options.json) console.log(JSON.stringify({ schemaVersion: 1, status: 'error', message }))
+      else console.error(message)
+      process.exitCode = 1
+    }
+  })
+
 cli.help((sections) => {
   // Add examples section
   sections.push({
@@ -373,6 +404,9 @@ cli.help((sections) => {
   # Terminal 2: localflare attach --port 8788
   $ localflare attach
   $ localflare attach --port 8788
+
+  # Inspect expected storage and remote bindings without starting a Worker
+  $ localflare doctor --json
 
   # Pass wrangler options after '--'
   $ localflare -- --env staging

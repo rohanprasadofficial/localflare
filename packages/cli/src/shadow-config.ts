@@ -6,7 +6,7 @@
  * binding instances in workerd.
  */
 
-import { existsSync, mkdirSync, writeFileSync, readFileSync, cpSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { createRequire } from 'node:module'
 import { parseWranglerConfig, type WranglerConfig, type LocalflareManifest } from 'localflare-core'
@@ -112,11 +112,12 @@ export function generateShadowConfig(
 # DO NOT EDIT - This file is regenerated each time localflare runs
 
 name = "localflare-api"
-main = "${toPosixPath(apiWorkerPath)}"
+main = ${JSON.stringify(toPosixPath(apiWorkerPath))}
 compatibility_date = "2024-12-01"
+${config.account_id ? `account_id = ${JSON.stringify(config.account_id)}` : ''}
 
 [vars]
-LOCALFLARE_MANIFEST = '${JSON.stringify(manifest)}'
+LOCALFLARE_MANIFEST = ${JSON.stringify(JSON.stringify(manifest))}
 
 `
 
@@ -208,9 +209,9 @@ export function setupLocalflareDir(userConfigPath: string, isPrimary: boolean = 
   // Get the pre-built worker path
   const apiWorkerPath = getApiWorkerPath()
 
-  // Copy the worker to .localflare
+  // Yarn PnP can resolve the worker inside a zip, where cpSync cannot use native lstat.
   const localWorkerPath = join(localflareDir, 'api-worker.js')
-  cpSync(apiWorkerPath, localWorkerPath)
+  writeFileSync(localWorkerPath, readFileSync(apiWorkerPath))
 
   // Generate manifest
   const manifest = createManifest(userConfig)

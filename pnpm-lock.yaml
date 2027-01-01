@@ -130,6 +130,9 @@ importers:
       cac:
         specifier: ^6.7.14
         version: 6.7.14
+      cross-spawn:
+        specifier: ^7.0.6
+        version: 7.1.2
       ink:
         specifier: ^6.6.0
         version: 6.6.0(@types/react@19.2.7)(react@19.2.3)
@@ -152,6 +155,9 @@ importers:
         specifier: ^19.0.0
         version: 19.2.3
     devDependencies:
+      '@types/cross-spawn':
+        specifier: ^6.0.6
+        version: 6.0.6
       '@types/react':
         specifier: ^19.0.2
         version: 19.2.7
@@ -349,6 +355,9 @@ importers:
       localflare-050:
         specifier: npm:localflare@0.5.0
         version: localflare@0.5.0(@types/react@19.2.7)
+      localflare-051:
+        specifier: npm:localflare@0.5.1
+        version: localflare@0.5.1(@types/react@19.2.7)
 
 packages:
 
@@ -2067,6 +2076,9 @@ packages:
   '@types/babel__traverse@7.28.0':
     resolution: {integrity: sha512-8PvcXf70gTDZBgt9ptxJ8elBeBjcLOAcOtoO/mPJjtji1+CdGbHgm77om1GrsPxsiE+uXIpNSK64UYaIwQXd4Q==}
 
+  '@types/cross-spawn@6.0.6':
+    resolution: {integrity: sha512-fXRhhUkG4H3TQk5dBhQ7m/JDdSNHKwR2BBia62lhwEIq9xGiQKLxd6LymNhn47SjXhsUEPmxi+PKw2OkW4LLjA==}
+
   '@types/d3-array@3.2.2':
     resolution: {integrity: sha512-hOLWVbm7uRza0BYXpIIW5pxfrKe0W+D5lrFiAEYR+pb6w3N2SwSMaJbXdUfSEv+dT4MfHBLtn5js0LAWaO6otw==}
 
@@ -2291,6 +2303,10 @@ packages:
 
   crelt@1.0.6:
     resolution: {integrity: sha512-VQ2MBenTq1fWZUH9DJNGti7kKv6EeAuYr3cLwxUWhIu1baTaXh4Ib5W2CqHVqib4/MqbYGJqiL3Zb8GJZr3l4g==}
+
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
+    engines: {node: '>= 8'}
 
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
@@ -2582,6 +2598,9 @@ packages:
     resolution: {integrity: sha512-UcVfVfaK4Sc4m7X3dUSoHoozQGBEFeDC+zVo06t98xe8CzHSZZBekNXH+tu0NalHolcJ/QAGqS46Hef7QXBIMw==}
     engines: {node: '>=16'}
 
+  isexe@2.0.0:
+    resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
+
   jiti@2.6.1:
     resolution: {integrity: sha512-ekilCSN1jwRvIbgeg/57YFh8qQDNbwDb9xT/qu2DAHbFFZUicIl4ygVaAvzveMhMVr3LnpSKTNnwt8PoOfmKhQ==}
     hasBin: true
@@ -2700,6 +2719,9 @@ packages:
   localflare-api@0.5.0:
     resolution: {integrity: sha512-ShQ8xmtheouXm2VkD9q68XDmPJrQDwzALOF0z7YNKSYwXdhYtVWIt1Rhd6xq3PG/foI3u8qAMMk0Gc8tdojmzw==}
 
+  localflare-api@0.5.1:
+    resolution: {integrity: sha512-ha4R+lF/vvv/5ViOixBrR0KE7gINLG/ir3/sJ5UmWO1vkdCXyyvu/aF+AYIrcsbE9FyWipf3Gp9YqpcVISCoGw==}
+
   localflare-core@0.2.0:
     resolution: {integrity: sha512-QQnPIkj1SW1oPRJnBal/I1J7Aeau17wnDOy/gSFRKnvk/jlhGhFPBNhvFRc5Lz4wuLUlgD8V9Q9c9L4W/qkIzw==}
 
@@ -2711,6 +2733,9 @@ packages:
 
   localflare-core@0.5.0:
     resolution: {integrity: sha512-FfioetNdoRCWsWqITOMxuwtrkH6ENBC1H8nUoyevoW/Q15C913NTA070Eh0ZyYRsUq58M93WcthHhMRCjUvYVw==}
+
+  localflare-core@0.5.1:
+    resolution: {integrity: sha512-N8kTXqkK+iewuzFwCs8jJii+gwbvNjIIZMXfk2AAfrhC9MjOpSe1Bnviqt00BCst/0mgGKmLYWCwBg8feE4hug==}
 
   localflare@0.2.0:
     resolution: {integrity: sha512-w84xvlp2XJBck+kvjr7mLQO20L3WohC1fPb+jGLpcksXAgNs1DUQuF3MdGw3YSjfFMjYV71jmRrT/GoYJ1bUNA==}
@@ -2726,6 +2751,10 @@ packages:
 
   localflare@0.5.0:
     resolution: {integrity: sha512-2317ZXSToST7Qm+cBp/SX2sq0m3aWk9FxymygiG4QMo8ToCCgRsEu3LguHvH6V+/Zbj2vmcZ2JyWioH1tu+4wg==}
+    hasBin: true
+
+  localflare@0.5.1:
+    resolution: {integrity: sha512-IM9FLLmvos0xneVPiHhmAOPvFznZ8dEOgl8bD8NlwR4PyTNzJWyZYYCTy+1YQLKWBctFpVPuuRfVFMq1yAVLVg==}
     hasBin: true
 
   lodash@4.17.23:
@@ -2827,6 +2856,10 @@ packages:
   patch-console@2.0.0:
     resolution: {integrity: sha512-0YNdUceMdaQwoKce1gatDScmMo5pu/tfABfnzEqeG0gtTmd7mh/WcwgUjtAeOU7N8nFFlbQBnFK2gXW5fGvmMA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
+
+  path-key@3.1.1:
+    resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
+    engines: {node: '>=8'}
 
   path-to-regexp@6.3.0:
     resolution: {integrity: sha512-Yhpw4T9C6hPpgPeA28us07OJeqZ5EzQTkbfwuhsUg0c237RomFoETJgmp2sa3F/41gfLE6G5cqcYwznmeEeOlQ==}
@@ -3073,6 +3106,14 @@ packages:
   sharp@0.33.5:
     resolution: {integrity: sha512-haPVm1EkS9pgvHrQ/F3Xy+hgcuMV0Wm9vfIBSiwZ05k+xgb0PkBQpGsAA/oWdDobNaZTH5ppvHtzCFbnSEwHVw==}
     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+
+  shebang-command@2.0.0:
+    resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
+    engines: {node: '>=8'}
+
+  shebang-regex@3.0.0:
+    resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
+    engines: {node: '>=8'}
 
   shell-quote@1.8.3:
     resolution: {integrity: sha512-ObmnIF4hXNg1BqhnHmgbDETF8dLPCggZWBjkQfhZpbszZnYur5DUljTcCHii5LC3J5E0yeO/1LIMyH+UvHQgyw==}
@@ -3375,6 +3416,11 @@ packages:
 
   w3c-keyname@2.2.8:
     resolution: {integrity: sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==}
+
+  which@2.0.2:
+    resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
+    engines: {node: '>= 8'}
+    hasBin: true
 
   widest-line@5.0.0:
     resolution: {integrity: sha512-c9bZp7b5YtRj2wOe6dlj32MK+Bx/M/d+9VB2SHM1OtsUHR0aV0tdP6DWh/iMt0kWi1t5g1Iudu6hQRNd1A4PVA==}
@@ -4830,6 +4876,10 @@ snapshots:
     dependencies:
       '@babel/types': 7.28.5
 
+  '@types/cross-spawn@6.0.6':
+    dependencies:
+      '@types/node': 22.19.3
+
   '@types/d3-array@3.2.2': {}
 
   '@types/d3-color@3.1.3': {}
@@ -5036,6 +5086,12 @@ snapshots:
   cookie@1.1.1: {}
 
   crelt@1.0.6: {}
+
+  cross-spawn@7.1.2:
+    dependencies:
+      path-key: 3.1.1
+      shebang-command: 2.0.0
+      which: 2.0.2
 
   csstype@3.2.3: {}
 
@@ -5361,6 +5417,8 @@ snapshots:
     dependencies:
       is-inside-container: 1.0.0
 
+  isexe@2.0.0: {}
+
   jiti@2.6.1: {}
 
   joycon@3.1.1: {}
@@ -5444,6 +5502,10 @@ snapshots:
     dependencies:
       hono: 4.11.3
 
+  localflare-api@0.5.1:
+    dependencies:
+      hono: 4.11.3
+
   localflare-core@0.2.0:
     dependencies:
       tiny-jsonc: 1.0.2
@@ -5460,6 +5522,11 @@ snapshots:
       toml: 3.0.0
 
   localflare-core@0.5.0:
+    dependencies:
+      tiny-jsonc: 1.0.2
+      toml: 3.0.0
+
+  localflare-core@0.5.1:
     dependencies:
       tiny-jsonc: 1.0.2
       toml: 3.0.0
@@ -5519,6 +5586,22 @@ snapshots:
       ink-spinner: 5.0.0(ink@6.6.0(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
       localflare-api: 0.5.0
       localflare-core: 0.5.0
+      open: 10.2.0
+      picocolors: 1.1.1
+      react: 19.2.3
+    transitivePeerDependencies:
+      - '@types/react'
+      - bufferutil
+      - react-devtools-core
+      - utf-8-validate
+
+  localflare@0.5.1(@types/react@19.2.7):
+    dependencies:
+      cac: 6.7.14
+      ink: 6.6.0(@types/react@19.2.7)(react@19.2.3)
+      ink-spinner: 5.0.0(ink@6.6.0(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
+      localflare-api: 0.5.1
+      localflare-core: 0.5.1
       open: 10.2.0
       picocolors: 1.1.1
       react: 19.2.3
@@ -5640,6 +5723,8 @@ snapshots:
       wsl-utils: 0.1.0
 
   patch-console@2.0.0: {}
+
+  path-key@3.1.1: {}
 
   path-to-regexp@6.3.0: {}
 
@@ -5912,6 +5997,12 @@ snapshots:
       '@img/sharp-win32-ia32': 0.33.5
       '@img/sharp-win32-x64': 0.33.5
 
+  shebang-command@2.0.0:
+    dependencies:
+      shebang-regex: 3.0.0
+
+  shebang-regex@3.0.0: {}
+
   shell-quote@1.8.3: {}
 
   signal-exit@3.0.7: {}
@@ -6175,6 +6266,10 @@ snapshots:
       lightningcss: 1.30.2
 
   w3c-keyname@2.2.8: {}
+
+  which@2.0.2:
+    dependencies:
+      isexe: 2.0.0
 
   widest-line@5.0.0:
     dependencies:

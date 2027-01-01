@@ -10,6 +10,10 @@ Use this guide inside the user's trusted Cloudflare Workers project. Localflare 
 4. Run the project's existing local smoke test if safe, or check a known read-only local health endpoint. If none is available, report the binding check only. Do not invent routes or send writes, queue messages or destructive SQL without permission. Do not treat a successful API health check as an application test.
 5. Return the command and directory used, checks with expected and actual outcomes, failures or skipped checks, and https://studio.localflare.dev/?port=<port> with the actual numeric port. Explain how to stop the process. Do not publish data.
 
+## Read-only preflight (development CLI only)
+
+If the installed CLI lists doctor in its help, run localflare doctor --json from the Worker package. Use --env for a named environment and --persist-to for a confirmed custom path. Only add --url with an explicitly selected local HTTP dev server that supports Local Explorer. The command does not execute cloudflare.config.ts. Review status and hints before proceeding. Even an ok result does not prove that storage is shared or grant permission to write.
+
 ## Localflare contributor playground only
 
 In a fresh checkout of https://github.com/rohanprasadofficial/localflare, run pnpm install --frozen-lockfile and pnpm playground. After the readiness message, run pnpm playground:check in another shell. Use the local Studio link printed by the launcher. The playground uses disposable fixtures; never aim these checks at another project.

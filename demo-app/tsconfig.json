@@ -18,6 +18,5 @@
       "@/*": ["./src/client/*"]
     }
   },
-  "include": ["src/client"],
-  "references": [{ "path": "./tsconfig.worker.json" }]
+  "include": ["src/client"]
 }

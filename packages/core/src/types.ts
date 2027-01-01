@@ -1,5 +1,10 @@
 export interface WranglerConfig {
   name?: string
+  account_id?: string
+  ai?: { binding: string; remote?: boolean }
+  vectorize?: { binding: string; index_name: string; remote?: boolean }[]
+  workflows?: { binding: string; name: string; class_name?: string }[]
+  env?: Record<string, WranglerConfig>
   main?: string
   compatibility_date?: string
   compatibility_flags?: string[]
@@ -13,6 +18,7 @@ export interface WranglerConfig {
 
 export interface D1DatabaseConfig {
   binding: string
+  remote?: boolean
   database_name: string
   database_id: string
   migrations_dir?: string
@@ -21,6 +27,7 @@ export interface D1DatabaseConfig {
 
 export interface KVNamespaceConfig {
   binding: string
+  remote?: boolean
   id: string
   preview_id?: string
 }
@@ -50,6 +57,7 @@ export interface QueuesConfig {
 
 export interface QueueProducerConfig {
   binding: string
+  remote?: boolean
   queue: string
   delivery_delay?: number
 }

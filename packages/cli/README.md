@@ -50,6 +50,20 @@ localflare attach [configPath] [options]
 | `--no-tui` | Use plain output in default mode. |
 | `-h, --help` | Show command help. |
 
+## Diagnose a project (development build)
+
+```sh
+localflare doctor --json
+localflare doctor ./apps/web/wrangler.jsonc --env test --persist-to .wrangler/state
+localflare doctor --url http://localhost:5173 --worker web --json
+```
+
+`doctor` reads configuration without starting Wrangler, writing a shadow file, running TypeScript or opening `.dev.vars`. It reports the expected persistence path, account conflicts and supported bindings, including remote-only Workers AI and Vectorize. Use `--env` for a specific Wrangler environment. The selected environment's bindings replace top-level bindings.
+
+With `--url`, the CLI requests **only** the supplied loopback server's [Local Explorer](https://developers.cloudflare.com/workers/local-development/local-explorer/) Worker registry. It ignores peer projects and does not follow redirects. This requires Wrangler 4.118.0+ or Cloudflare Vite plugin 1.50.0+, including when launched by `cf dev`. Static checks do not need a running server.
+
+`--json` prints one report (`schemaVersion: 1`). `review` means inspect the hints, `error` exits nonzero, and `ok` means no issue was detected by these checks. The CLI cannot prove a running app's exact persistence path or guarantee that all network requests are local. Do not use `ok` as permission to make changes.
+
 ## Local checks with an agent
 
 For a standard Wrangler project without a running server:

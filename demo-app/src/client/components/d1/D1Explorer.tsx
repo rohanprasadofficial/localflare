@@ -199,7 +199,7 @@ export default function D1Explorer() {
               ) : users?.length ? (
                 <DataTable
                   columns={userColumns}
-                  data={users as unknown as Record<string, unknown>[]}
+                  data={users}
                   emptyIcon={UserIcon}
                   emptyTitle="No users"
                   emptyDescription="Add a user to get started"
@@ -208,7 +208,7 @@ export default function D1Explorer() {
                       variant="ghost"
                       size="icon"
                       className="size-7"
-                      onClick={() => deleteUserMutation.mutate((row as unknown as User).id)}
+                      onClick={() => deleteUserMutation.mutate(row.id)}
                       disabled={deleteUserMutation.isPending}
                     >
                       <HugeiconsIcon
