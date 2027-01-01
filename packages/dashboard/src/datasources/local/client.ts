@@ -4,6 +4,9 @@ const sessionPort = initialPort && /^\d{1,5}$/.test(initialPort) && Number(initi
   ? initialPort
   : null
 export const localPort = import.meta.env.MODE === 'playground' ? '8799' : sessionPort ?? '8788'
+const hostname = typeof window !== 'undefined' ? window.location.hostname : ''
+const localStudio = ['localhost', '127.0.0.1', '[::1]'].includes(hostname) && window.location.port === '5174'
+export const localAddress = `${localStudio ? hostname : 'localhost'}:${localPort}`
 
 export function studioPath(path: string): string {
   if (!sessionPort) return path
@@ -12,13 +15,8 @@ export function studioPath(path: string): string {
 
 export function getApiBase(): string {
   if (import.meta.env.MODE === 'playground') return '/__localflare'
-  const isHostedMode =
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'studio.localflare.dev' ||
-      (window.location.hostname === 'localhost' && window.location.port === '5174'))
-
-  if (isHostedMode) {
-    return `http://localhost:${localPort}/__localflare`
+  if (hostname === 'studio.localflare.dev' || localStudio) {
+    return `http://${localAddress}/__localflare`
   }
 
   return '/__localflare'
