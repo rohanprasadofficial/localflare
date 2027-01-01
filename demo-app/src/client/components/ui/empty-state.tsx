@@ -1,4 +1,3 @@
-import * as React from "react"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { cn } from "@/lib/utils"
 import { Button } from "./button"

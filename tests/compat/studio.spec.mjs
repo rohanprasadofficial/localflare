@@ -25,6 +25,7 @@ const clients = [
   { version: '0.3.1', cli: require.resolve('localflare-031/dist/index.js'), format: 'jsonc' },
   { version: '0.4.2', cli: require.resolve('localflare-042/dist/index.js'), format: 'toml', customState: true, network: true },
   { version: '0.5.0', cli: require.resolve('localflare-050/dist/index.js'), format: 'jsonc', customState: true, network: true },
+  { version: '0.5.1', cli: require.resolve('localflare-051/dist/index.js'), format: 'jsonc', customState: true, network: true },
   { version: 'workspace', cli: workspace, format: 'json', customState: true, network: true },
 ]
 
@@ -39,7 +40,7 @@ async function freePort() {
 async function withWorker(project, cli, attach, use) {
   const port = await freePort()
   const base = `http://127.0.0.1:${port}`
-  const options = `--port ${port} --no-open${project.state ? ` --persist-to ${project.state}` : ''}`
+  const options = `--port ${port} --no-open${project.state ? ` --persist-to "${project.state}"` : ''}`
   const args = attach ? `attach ${options}` : `${options} --no-tui -- --local --ip 127.0.0.1`
   const { commands: [worker], result } = concurrently([{
     command: `node "${cli}" ${args}`,
@@ -64,8 +65,8 @@ async function withWorker(project, cli, attach, use) {
   }
 }
 
-async function fixture(root, format, customState) {
-  const cwd = join(root, 'app')
+async function fixture(root, format, customState, workspaceBuild = false) {
+  const cwd = join(root, workspaceBuild ? 'Example App' : 'app')
   const name = `compat-${root.slice(-6).toLowerCase()}`
   const env = {
     HOME: root, XDG_CONFIG_HOME: root, WRANGLER_SEND_METRICS: 'false',
@@ -76,9 +77,13 @@ async function fixture(root, format, customState) {
   await cp(join(demo, 'migrations'), join(cwd, 'migrations'), { recursive: true })
   await symlink(join(demo, 'node_modules'), join(cwd, 'node_modules'), 'junction')
   const config = join(demo, 'wrangler.toml')
+  const configData = { ...parseWranglerConfig(config), name }
+  if (workspaceBuild) {
+    configData.account_id = 'a'.repeat(32)
+  }
   const text = format === 'toml'
     ? (await readFile(config, 'utf8')).replace('name = "demo-app"', `name = "${name}"`)
-    : `${format === 'jsonc' ? '// Worker configuration\n' : ''}${JSON.stringify({ ...parseWranglerConfig(config), name })}`
+    : `${format === 'jsonc' ? '// Worker configuration\n' : ''}${JSON.stringify(configData)}`
   const files = {
     [`wrangler.${format}`]: text,
     '.gitignore': '.wrangler/\n.localflare/\n',
@@ -86,7 +91,7 @@ async function fixture(root, format, customState) {
     'src/worker/index.ts': await readFile(join(demo, 'src/worker/index.ts'), 'utf8'),
   }
   for (const [file, contents] of Object.entries(files)) await writeFile(join(cwd, file), contents)
-  const state = customState ? '../shared-state' : null
+  const state = customState ? (workspaceBuild ? '../shared state' : '../shared-state') : null
   const args = [wrangler, 'd1', 'migrations', 'apply', 'DB', '--local']
   if (state) args.push('--persist-to', state)
   execFileSync(process.execPath, args, {
@@ -136,7 +141,7 @@ for (const { version, cli, format, customState, network } of clients) {
     }
     let project
     try {
-      project = await fixture(root, format, customState)
+      project = await fixture(root, format, customState, cli === workspace)
       await withWorker(project, cli, false, async ({ base, port }) => {
         expect((await request.put(`${base}/api/kv/compat-key`, { data: { value: `saved-${version}` } })).ok()).toBe(true)
         expect((await request.put(`${base}/api/files/compat.txt`, { data: 'Local fixture' })).ok()).toBe(true)
@@ -177,6 +182,9 @@ for (const { version, cli, format, customState, network } of clients) {
       })
 
       await withWorker(project, cli, true, async ({ port }) => {
+        if (cli === workspace) {
+          expect(parseWranglerConfig(join(project.cwd, '.localflare/wrangler.toml')).account_id).toBe('a'.repeat(32))
+        }
         await openStudio(port)
         await expect(main.getByRole('link', { name: /D1 Databases/ })).toHaveAttribute('href', `/d1?port=${port}`)
         await main.getByRole('link', { name: /Analytics Explorer/ }).click()
@@ -204,6 +212,29 @@ for (const { version, cli, format, customState, network } of clients) {
     }
   })
 }
+
+test('attach selects the explicit D1 root, not another local copy of the same database', async ({ request }) => {
+  const root = await mkdtemp(join(tmpdir(), 'localflare-roots-'))
+  try {
+    const project = await fixture(root, 'json', true)
+    const query = async (base, sql) => {
+      const response = await request.post(`${base}/__localflare/d1/DB/query`, { data: { sql } })
+      expect(response.ok()).toBe(true)
+      return (await response.json()).results
+    }
+    await withWorker({ ...project, state: null }, workspace, true, async ({ base }) => {
+      await query(base, "CREATE TABLE users AS SELECT 'Package copy' AS name")
+    })
+    await withWorker(project, workspace, true, async ({ base }) => {
+      expect(await query(base, 'SELECT name FROM users ORDER BY id LIMIT 1')).toEqual([{ name: 'Alice Johnson' }])
+    })
+    await withWorker({ ...project, state: null }, workspace, true, async ({ base }) => {
+      expect(await query(base, 'SELECT name FROM users')).toEqual([{ name: 'Package copy' }])
+    })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
 
 test('a missing local server does not switch accounts or overwrite a saved theme', async ({ page }) => {
   const unexpected = []

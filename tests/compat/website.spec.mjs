@@ -36,4 +36,6 @@ test('existing docs URLs, anchors and mobile topic navigation still work', async
   await expect(page.getByRole('heading', { name: 'SQL Editor', level: 1 })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Documentation' })).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.goto('/docs/cli-doctor')
+  await expect(page.getByRole('heading', { name: 'Project diagnostics', level: 1 })).toBeVisible()
 })

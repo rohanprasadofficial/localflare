@@ -153,6 +153,7 @@ export function WikiContent({ activeSection }: { activeSection: string }) {
     // CLI Reference (moved up for visibility)
     'cli': <CLISection />,
     'cli-commands': <CLICommandsSection />,
+    'cli-doctor': <DoctorSection />,
     'cli-attach-mode': <CLIAttachModeSection />,
     'cli-options': <CLIOptionsSection />,
     'cli-examples': <CLIExamplesSection />,
@@ -964,6 +965,27 @@ function CLICommandsSection() {
       <H2>localflare attach</H2>
       <P>Run Localflare API alongside an existing dev server. See the <strong>Attach Mode</strong> section for details.</P>
       <CodeBlock title="Terminal">{`localflare attach [configPath] [options]`}</CodeBlock>
+      <H2>localflare doctor</H2>
+      <P>Use <Link to="/docs/cli-doctor">project diagnostics</Link> in the development build to check a target before starting Localflare.</P>
+    </Section>
+  );
+}
+
+function DoctorSection() {
+  return (
+    <Section id="cli-doctor">
+      <H1>Project diagnostics</H1>
+      <P>Available in the development build. Run the read-only doctor from a Worker package to check expected state paths, account conflicts and remote binding risks before starting a session.</P>
+      <CodeBlock title="Terminal">{`localflare doctor --json
+localflare doctor --env test --persist-to ../../.wrangler/state
+localflare doctor --url http://localhost:5173 --worker web --json`}</CodeBlock>
+      <P>The optional URL reads the running server’s <a href="https://developers.cloudflare.com/workers/local-development/local-explorer/">Local Explorer</a> registry over loopback. This requires Wrangler 4.118.0+ or the Cloudflare Vite plugin 1.50.0+, including sessions started by <Code>cf dev</Code>. It skips peers and never executes <Code>cloudflare.config.ts</Code>. Select a single Worker if your session has multiple entries.</P>
+      <Table headers={['Status', 'Meaning']} rows={[
+        ['ok', 'No problem detected by these checks. This does not prove storage identity or offline operation.'],
+        ['review', 'Check hints for other state roots, mismatches or remote services before proceeding.'],
+        ['error', 'The check could not run. Check the file, environment and dev server URL.'],
+      ]} />
+      <Callout type="warning">A local Worker can call remote services. Workers AI and Vectorize have no built-in local simulation. Use the <Link to="/docs/playground">sample fixtures</Link> for offline response tests.</Callout>
     </Section>
   );
 }
@@ -1002,7 +1024,7 @@ function CLIAttachModeSection() {
         },
         {
           title: 'Shared state directory',
-          content: <>Both workers read/write to the same <Code>.wrangler/state</Code> directory</>
+          content: <>Match the app’s persistence path. Use <Code>--persist-to</Code> before any <Code>--</Code> separator, relative to the directory where you run Localflare. Identical D1 IDs in different directories can contain different rows.</>
         },
         {
           title: 'Dashboard connects',
