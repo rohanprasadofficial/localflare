@@ -4,7 +4,10 @@ test('agent tasks copy exactly the visible prompt, with a readable setup guide',
   const guide = await request.get('/llms.txt')
   expect(guide.ok()).toBe(true)
   expect(guide.headers()['content-type']).toContain('text/plain')
-  expect(await guide.text()).toContain('npx localflare attach --no-open')
+  const instructions = await guide.text()
+  expect(instructions).toContain('npx localflare attach --no-open')
+  expect(instructions).toContain('X-Localflare-Agent')
+  expect(instructions).toContain('GET /__localflare/agent')
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: async text => { window.copied = text } },
@@ -20,6 +23,7 @@ test('agent tasks copy exactly the visible prompt, with a readable setup guide',
     prompts.push(copied)
   }
   expect(prompts[0]).toContain('llms.txt')
+  expect(prompts[0]).toContain('doctor --json if available')
   expect(prompts[1]).toContain('pnpm playground:check')
   expect(prompts[2]).toContain('read-only')
 })

@@ -40,6 +40,8 @@ server running. Do not deploy, read secrets or change application data.
 
 The [agent guide](www/public/llms.txt) explains how to choose a mode, verify the target and distinguish a working connection from a passing application test. No MCP server is required.
 
+**Headless discovery (development build):** run `localflare doctor --json` before launch. Then check `GET /__localflare/health` on the printed loopback port. If the `X-Localflare-Agent` header is `/__localflare/agent`, GET that exact path on the same origin. Its versioned JSON describes the Worker, launch or attach mode, and binding names with inspection paths. It omits variables and resource IDs. Discovery does not authorize data access or verify remote targets. On older versions, follow the legacy checks in the agent guide.
+
 ## Quick start
 
 From the directory containing `wrangler.toml`, `wrangler.json` or `wrangler.jsonc`, run:

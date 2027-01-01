@@ -15,6 +15,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import type { Env } from './types.js'
+import { getManifest } from './types.js'
 import { createBindingsRoutes } from './routes/bindings.js'
 import { createD1Routes } from './routes/d1.js'
 import { createKVRoutes } from './routes/kv.js'
@@ -45,13 +46,42 @@ app.use(
 
 // Localflare API routes use /__localflare/ prefix to avoid conflicts with user's /api/* routes
 const API_PREFIX = '/__localflare'
+const AGENT_PATH = `${API_PREFIX}/agent`
 
 // Health check
 app.get(`${API_PREFIX}/health`, (c) => {
   logStore.log('info', 'Health check: Localflare API is running', undefined, 'system')
+  c.header('X-Localflare-Agent', AGENT_PATH)
   return c.json({
     status: 'ok',
     message: 'Localflare API is running with shared bindings.',
+  })
+})
+
+// Build a separate allowlist: the Studio manifest includes variables and resource identifiers.
+app.get(AGENT_PATH, (c) => {
+  const manifest = getManifest(c.env)
+  const worker = c.env.USER_WORKER
+  const proxy = worker && typeof worker === 'object' && 'fetch' in worker
+  c.header('Cache-Control', 'no-store')
+  return c.json({
+    schemaVersion: 1,
+    worker: manifest.name,
+    mode: proxy ? 'launch' : 'attach',
+    targetsVerified: false,
+    bindings: [
+      ...manifest.d1.map(({ binding: name }) => ({
+        type: 'd1', name, get: `${API_PREFIX}/d1/${encodeURIComponent(name)}/schema`,
+      })),
+      ...manifest.kv.map(({ binding: name }) => ({
+        type: 'kv', name, get: `${API_PREFIX}/kv/${encodeURIComponent(name)}/keys`, query: ['prefix', 'limit', 'cursor'],
+      })),
+      ...manifest.r2.map(({ binding: name }) => ({
+        type: 'r2', name, get: `${API_PREFIX}/r2/${encodeURIComponent(name)}/objects`, query: ['prefix', 'limit', 'cursor', 'delimiter'],
+      })),
+      ...manifest.do.map(({ binding: name }) => ({ type: 'do', name, get: `${API_PREFIX}/do` })),
+      ...manifest.queues.producers.map(({ binding: name }) => ({ type: 'queue', name, get: `${API_PREFIX}/queues` })),
+    ],
   })
 })
 

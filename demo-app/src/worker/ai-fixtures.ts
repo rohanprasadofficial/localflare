@@ -1,6 +1,17 @@
 const textModel = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const embeddingModel = '@cf/baai/bge-small-en-v1.5'
 
+export const aiScenarios = [
+  { name: 'chat', status: 200 },
+  { name: 'stream', status: 200, complete: true },
+  { name: 'tool', status: 200 },
+  { name: 'embedding', status: 200 },
+  { name: 'rate-limit', status: 429 },
+  { name: 'timeout', status: 504 },
+  { name: 'bad-tool', status: 200, validArguments: false },
+  { name: 'interrupted', status: 200, complete: false },
+]
+
 // Fixed examples for testing AI.run consumers. No model, credentials or network fallback.
 export const mockAI = {
   async run(model: string, input: { text?: string[]; stream?: boolean; tools?: unknown[] }) {

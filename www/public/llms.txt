@@ -6,7 +6,7 @@ Use this guide inside the user's trusted Cloudflare Workers project. Localflare 
 2. From that package directory, use the installed Localflare CLI or npx. If an install or running project code needs approval, ask first. The CLI generates .localflare/ and may add that directory to .gitignore. Do not edit application code. Use only one of the following paths:
    - Standard Wrangler project, no running server: npx localflare --no-open --no-tui -- --local
    - Existing local Wrangler-compatible dev server: leave it running and run npx localflare attach --no-open in a second terminal. For a custom state directory add --persist-to with the same directory as the app. Attach shares persisted storage, not necessarily live requests or queue consumers. If the project requires a custom dev script, ask before starting that script.
-3. Keep Localflare running. Use the API port printed by this process (usually 8787 for launch or 8788 for attach). Never substitute a different running project. Check GET http://localhost:<port>/__localflare/health for a JSON status of "ok". Compare the Worker name and binding names/types in GET /__localflare/bindings with the expected config. Only report names and types, never the raw response or variable values. Stop on mismatch.
+3. Keep Localflare running. Use the API port printed by this process (usually 8787 for launch or 8788 for attach). Never substitute a different running project. Check GET http://localhost:<port>/__localflare/health for a JSON status of "ok". Follow the discovery steps below. Stop on a Worker, mode or binding mismatch.
 4. Run the project's existing local smoke test if safe, or check a known read-only local health endpoint. If none is available, report the binding check only. Do not invent routes or send writes, queue messages or destructive SQL without permission. Do not treat a successful API health check as an application test.
 5. Return the command and directory used, checks with expected and actual outcomes, failures or skipped checks, and https://studio.localflare.dev/?port=<port> with the actual numeric port. Explain how to stop the process. Do not publish data.
 
@@ -14,11 +14,17 @@ Use this guide inside the user's trusted Cloudflare Workers project. Localflare 
 
 If the installed CLI lists doctor in its help, run localflare doctor --json from the Worker package. Use --env for a named environment and --persist-to for a confirmed custom path. Only add --url with an explicitly selected local HTTP dev server that supports Local Explorer. The command does not execute cloudflare.config.ts. Review status and hints before proceeding. Even an ok result does not prove that storage is shared or grant permission to write.
 
+## Discover a running Localflare API
+
+- If the health response header X-Localflare-Agent is exactly /__localflare/agent, GET /__localflare/agent on the same loopback origin. Do not follow redirects. Require schemaVersion 1, the expected worker and mode (launch or attach). Compare bindings[].name and type with the project. An unrecognized version or unexpected header means stop.
+- Discovery lists sidecar bindings, not all application services. targetsVerified is false: confirm destinations separately. Each binding's get path and optional query names describe a read, not permission to perform it. Only use confirmed same-origin /__localflare/ paths. KV and R2 use opaque cursor values; stop when absent or repeated. Do not send data or credentials to Cloud Mode.
+- Legacy clients without the header: do not probe new routes, which may reach the app. If authorized, filter GET /__localflare/bindings locally to the Worker name and binding names/types before sharing any output. Never print variable values or the full response. Attach does not proxy the app.
+
 ## Localflare contributor playground only
 
 In a fresh checkout of https://github.com/rohanprasadofficial/localflare, run pnpm install --frozen-lockfile and pnpm playground. After the readiness message, run pnpm playground:check in another shell. Use the local Studio link printed by the launcher. The playground uses disposable fixtures; never aim these checks at another project.
 
-Analytics and Workers AI are simulated. The sample HTTP responses exercise shape and error handling only. They do not intercept another Worker's AI binding. Never infer model quality, cost or availability from the sample.
+Analytics and Workers AI are simulated. On the disposable sample Worker only, GET /api exposes workersAI.mocked and workersAI.scenarios. Substitute each scenario name into endpoints.aiFixtures. Verify X-Localflare-Fixture: workers-ai, the advertised status, and whether the stream has a [DONE] frame. These examples do not intercept another Worker's AI binding or measure quality, cost or availability.
 
 ## Documentation
 

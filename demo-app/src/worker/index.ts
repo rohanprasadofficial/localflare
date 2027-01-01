@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { DurableObject } from 'cloudflare:workers'
-import { aiFixture } from './ai-fixtures'
+import { aiFixture, aiScenarios } from './ai-fixtures'
 
 // Environment types
 interface Env {
@@ -64,6 +64,7 @@ app.get('/api', (c) => {
     name: 'Localflare Playground',
     environment: c.env.ENVIRONMENT,
     apiVersion: c.env.API_VERSION,
+    ...(c.env.LOCALFLARE_PLAYGROUND === '1' && { workersAI: { mocked: true, scenarios: aiScenarios } }),
     endpoints: {
       users: '/api/users',
       posts: '/api/posts',

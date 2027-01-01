@@ -5,7 +5,7 @@ import { CopyButton } from './copy-button';
 const prompts = [
   {
     name: 'My Worker',
-    text: 'Set up Localflare in this project using https://localflare.dev/llms.txt. Run npx localflare or npx localflare attach for an existing dev server. Verify local bindings and run a safe smoke test. Share the Studio URL, results and skipped checks. Stop if the target is unclear or remote.',
+    text: 'Follow https://localflare.dev/llms.txt. Use localflare doctor --json if available. Stop if the target is unclear or remote. Launch or attach without opening a browser. Verify the Worker and bindings using the health response and agent discovery guide. Run an approved local smoke test. Share the Studio URL, results and skipped checks. Do not deploy.',
   },
   {
     name: 'Sample project',
