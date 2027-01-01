@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => ({
     port: 5174,
     proxy: mode === 'playground' ? {
       '^/__localflare/(?!analytics)': 'http://127.0.0.1:8799',
+      '/api/ai/': 'http://127.0.0.1:8799',
     } : {
       "/api": {
         target: "http://localhost:8788",

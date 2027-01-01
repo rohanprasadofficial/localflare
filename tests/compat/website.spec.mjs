@@ -38,4 +38,8 @@ test('existing docs URLs, anchors and mobile topic navigation still work', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.goto('/docs/cli-doctor')
   await expect(page.getByRole('heading', { name: 'Project diagnostics', level: 1 })).toBeVisible()
+  await page.getByRole('link', { name: 'sample fixtures' }).click()
+  await expect(page).toHaveURL(/\/docs\/playground$/)
+  await expect(page.getByRole('heading', { name: 'Test AI responses without inference' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })

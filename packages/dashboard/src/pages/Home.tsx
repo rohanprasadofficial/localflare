@@ -6,6 +6,7 @@ import { localAddress, studioPath } from "@/datasources/local/client"
 import { DataTableLoading } from "@/components/ui/data-table"
 import { CopyText, LandingPage } from "@/components/landing/LandingPage"
 import { ArchitectureDiagram, getBindingGroups } from "@/components/architecture/ArchitectureView"
+import { PlaygroundAI } from "@/components/ai/PlaygroundAI"
 
 export function Home() {
   const { mode } = useMode()
@@ -46,6 +47,7 @@ export function Home() {
             <CopyText text="pnpm -s playground:check" label="Copy command" />
           </section>
         )}
+        {playground && <PlaygroundAI />}
         <section className="studio-architecture" aria-label="Worker bindings">
           {groups.length
             ? <ArchitectureDiagram workerName={data.name} groups={groups} />

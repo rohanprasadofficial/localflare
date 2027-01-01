@@ -80,6 +80,7 @@ async function fixture(root, format, customState, workspaceBuild = false) {
   const configData = { ...parseWranglerConfig(config), name }
   if (workspaceBuild) {
     configData.account_id = 'a'.repeat(32)
+    configData.vars.LOCALFLARE_PLAYGROUND = '1'
   }
   const text = format === 'toml'
     ? (await readFile(config, 'utf8')).replace('name = "demo-app"', `name = "${name}"`)
@@ -150,6 +151,17 @@ for (const { version, cli, format, customState, network } of clients) {
             })
             expect(preflight.headers()['access-control-allow-origin']).toBe(origin.endsWith(':5174') ? origin : undefined)
           }
+          const chat = await request.get(`${base}/api/ai/chat`)
+          expect(chat.headers()['x-localflare-fixture']).toBe('workers-ai')
+          const frames = await (await request.get(`${base}/api/ai/stream`)).text()
+          expect(frames.trim().split('\n\n').at(-1)).toBe('data: [DONE]')
+          expect((await (await request.get(`${base}/api/ai/embedding`)).json()).shape).toEqual([2, 384])
+          expect((await request.get(`${base}/api/ai/rate-limit`)).status()).toBe(429)
+          expect((await request.get(`${base}/api/ai/timeout`)).status()).toBe(504)
+        } else if (version === '0.5.1') {
+          expect((await (await request.get(`${base}/api`)).json()).endpoints).not.toHaveProperty('aiFixtures')
+          expect((await request.get(`${base}/api/ai/chat`)).status()).toBe(404)
+          expect((await request.get(`${base}/api/counter/compat/storage`)).status()).toBe(404)
         }
         expect((await request.put(`${base}/api/kv/compat-key`, { data: { value: `saved-${version}` } })).ok()).toBe(true)
         expect((await request.put(`${base}/api/files/compat.txt`, { data: 'Local fixture' })).ok()).toBe(true)
