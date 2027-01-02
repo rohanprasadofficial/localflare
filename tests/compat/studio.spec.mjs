@@ -15,6 +15,7 @@ const demo = fileURLToPath(new URL('../../demo-app/', import.meta.url))
 const fixtureParent = process.env.LOCALFLARE_TEST_PROJECTS ?? tmpdir()
 const wrangler = createRequire(join(demo, 'package.json')).resolve('wrangler/bin/wrangler.js')
 const workspace = process.env.LOCALFLARE_TEST_CLI ?? fileURLToPath(new URL('../../packages/cli/dist/index.js', import.meta.url))
+const published060 = require.resolve('localflare-060/dist/index.js')
 
 test('the built CLI reports its own package version from a Worker directory', () => {
   const { name, version } = require('../../packages/cli/package.json')
@@ -28,6 +29,7 @@ const clients = [
   { version: '0.4.2', cli: require.resolve('localflare-042/dist/index.js'), format: 'toml', customState: true, network: true },
   { version: '0.5.0', cli: require.resolve('localflare-050/dist/index.js'), format: 'jsonc', customState: true, network: true },
   { version: '0.5.1', cli: require.resolve('localflare-051/dist/index.js'), format: 'jsonc', customState: true, network: true },
+  { version: '0.6.0', cli: published060, format: 'jsonc', customState: true, network: true },
   { version: 'workspace', cli: workspace, format: 'json', customState: true, network: true },
 ]
 
@@ -68,7 +70,7 @@ async function withWorker(project, cli, attach, use) {
     expect(manifest.name).toBe(project.name)
     const health = await fetch(`${base}/__localflare/health`)
     const discovery = health.headers.get('x-localflare-agent')
-    if (cli === workspace) {
+    if (cli === workspace || cli === published060) {
       expect(discovery).toBe('/__localflare/agent')
       const response = await fetch(base + discovery, { redirect: 'error' })
       expect(response.headers.get('cache-control')).toBe('no-store')

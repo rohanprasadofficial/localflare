@@ -12,6 +12,7 @@
     "localflare-031": "npm:localflare@0.3.1",
     "localflare-042": "npm:localflare@0.4.2",
     "localflare-050": "npm:localflare@0.5.0",
-    "localflare-051": "npm:localflare@0.5.1"
+    "localflare-051": "npm:localflare@0.5.1",
+    "localflare-060": "npm:localflare@0.6.0"
   }
 }

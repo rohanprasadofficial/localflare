@@ -358,6 +358,9 @@ importers:
       localflare-051:
         specifier: npm:localflare@0.5.1
         version: localflare@0.5.1(@types/react@19.2.7)
+      localflare-060:
+        specifier: npm:localflare@0.6.0
+        version: localflare@0.6.0(@types/react@19.2.7)
 
 packages:
 
@@ -2722,6 +2725,9 @@ packages:
   localflare-api@0.5.1:
     resolution: {integrity: sha512-ha4R+lF/vvv/5ViOixBrR0KE7gINLG/ir3/sJ5UmWO1vkdCXyyvu/aF+AYIrcsbE9FyWipf3Gp9YqpcVISCoGw==}
 
+  localflare-api@0.6.0:
+    resolution: {integrity: sha512-1mE3zlDLkRJJDwXW5pGuDdd9hXpY2vCRyDoVFwR8KQrzXY16ddMBe/YAGZ1UsyAom8/WKbVcRJeB5sILS9J27w==}
+
   localflare-core@0.2.0:
     resolution: {integrity: sha512-QQnPIkj1SW1oPRJnBal/I1J7Aeau17wnDOy/gSFRKnvk/jlhGhFPBNhvFRc5Lz4wuLUlgD8V9Q9c9L4W/qkIzw==}
 
@@ -2736,6 +2742,9 @@ packages:
 
   localflare-core@0.5.1:
     resolution: {integrity: sha512-N8kTXqkK+iewuzFwCs8jJii+gwbvNjIIZMXfk2AAfrhC9MjOpSe1Bnviqt00BCst/0mgGKmLYWCwBg8feE4hug==}
+
+  localflare-core@0.6.0:
+    resolution: {integrity: sha512-NPOjp+SMS1+El/Uihkq4fSQxzERJNfWD+6idMyCxE0gwqeuW/1FxzL5H/xCLbkItxtxoXYQ1LIOqIiGZQTvoxQ==}
 
   localflare@0.2.0:
     resolution: {integrity: sha512-w84xvlp2XJBck+kvjr7mLQO20L3WohC1fPb+jGLpcksXAgNs1DUQuF3MdGw3YSjfFMjYV71jmRrT/GoYJ1bUNA==}
@@ -2755,6 +2764,10 @@ packages:
 
   localflare@0.5.1:
     resolution: {integrity: sha512-IM9FLLmvos0xneVPiHhmAOPvFznZ8dEOgl8bD8NlwR4PyTNzJWyZYYCTy+1YQLKWBctFpVPuuRfVFMq1yAVLVg==}
+    hasBin: true
+
+  localflare@0.6.0:
+    resolution: {integrity: sha512-KOsfpJmYa6mQ3EOp6VPbWMVMrmJt+XZiU8rRErXLXoGez8SqbE183GRq8Nz4rmY1pWNK7EjdaFyUEVi+svEReA==}
     hasBin: true
 
   lodash@4.17.23:
@@ -5506,6 +5519,10 @@ snapshots:
     dependencies:
       hono: 4.11.3
 
+  localflare-api@0.6.0:
+    dependencies:
+      hono: 4.11.3
+
   localflare-core@0.2.0:
     dependencies:
       tiny-jsonc: 1.0.2
@@ -5527,6 +5544,11 @@ snapshots:
       toml: 3.0.0
 
   localflare-core@0.5.1:
+    dependencies:
+      tiny-jsonc: 1.0.2
+      toml: 3.0.0
+
+  localflare-core@0.6.0:
     dependencies:
       tiny-jsonc: 1.0.2
       toml: 3.0.0
@@ -5602,6 +5624,23 @@ snapshots:
       ink-spinner: 5.0.0(ink@6.6.0(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
       localflare-api: 0.5.1
       localflare-core: 0.5.1
+      open: 10.2.0
+      picocolors: 1.1.1
+      react: 19.2.3
+    transitivePeerDependencies:
+      - '@types/react'
+      - bufferutil
+      - react-devtools-core
+      - utf-8-validate
+
+  localflare@0.6.0(@types/react@19.2.7):
+    dependencies:
+      cac: 6.7.14
+      cross-spawn: 7.1.2
+      ink: 6.6.0(@types/react@19.2.7)(react@19.2.3)
+      ink-spinner: 5.0.0(ink@6.6.0(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
+      localflare-api: 0.6.0
+      localflare-core: 0.6.0
       open: 10.2.0
       picocolors: 1.1.1
       react: 19.2.3

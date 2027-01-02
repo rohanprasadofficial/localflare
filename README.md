@@ -1,6 +1,7 @@
 <div align="center">
   <a href="https://localflare.dev"><img src="www/public/favicon.svg" width="64" height="64" alt="" /></a>
   <h1>Localflare</h1>
+  <a href="https://github.com/rohanprasadofficial/localflare/actions/workflows/studio-compat.yml"><img src="https://github.com/rohanprasadofficial/localflare/actions/workflows/studio-compat.yml/badge.svg?branch=main" alt="Studio compatibility CI" /></a>
   <p><strong>Local development and testing for Cloudflare Workers.</strong></p>
   <p>
     <a href="https://localflare.dev">Website</a> ·

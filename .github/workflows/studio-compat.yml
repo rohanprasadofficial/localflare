@@ -45,12 +45,12 @@ jobs:
           $wrangler = (Get-Content demo-app/node_modules/wrangler/package.json -Raw | ConvertFrom-Json).version
           $hono = (Get-Content demo-app/node_modules/hono/package.json -Raw | ConvertFrom-Json).version
           npm install --prefix "$projects" --ignore-scripts --no-audit --no-fund "wrangler@$wrangler" "hono@$hono"
-      - name: Check launch, attach, discovery and upgrade from 0.5.1
+      - name: Check launch, attach, discovery and upgrades from 0.5.1 and 0.6.0
         env:
           PW_CHANNEL: chrome
           LOCALFLARE_TEST_CLI: ${{ runner.temp }}/Localflare Consumer/node_modules/localflare/dist/index.js
           LOCALFLARE_TEST_PROJECTS: ${{ runner.temp }}/localflare-projects
-        run: pnpm --filter studio-compat exec playwright test studio.spec.mjs --grep 'built CLI|0[.]5[.]1:|workspace:|an agent|explicit D1 root'
+        run: pnpm --filter studio-compat exec playwright test studio.spec.mjs --grep 'built CLI|0[.]5[.]1:|0[.]6[.]0:|workspace:|an agent|explicit D1 root'
 
   compatibility:
     runs-on: ubuntu-latest
@@ -65,8 +65,10 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
       - run: pnpm --filter studio-compat exec playwright install --with-deps chromium
-      - run: pnpm test:compat
+      - run: pnpm --filter studio-compat test
       - name: Build the standalone site
         working-directory: www
         run: |
