@@ -63,7 +63,7 @@ Keep it running. In a second terminal, from the Worker package, run:
 npx localflare attach
 ```
 
-Attach starts the Localflare API separately without restarting your app. Keep using the app's original URL and open the Studio link printed by Localflare. The API defaults to `8788`; if `wrangler pages dev` uses that port, run `npx localflare attach --port 8789`. This also works with 0.6.0.
+Attach starts the Localflare API separately without restarting your app. Keep using the app's original URL and open the Studio link printed by Localflare. The API defaults to `8788`. In Pages projects, Localflare 0.7.0+ tries `8789` if `8788` is busy. An explicit `npx localflare attach --port 8789` also works with 0.6.0.
 
 With the Cloudflare Vite plugin, keep Vite running for hot updates. Use direct launch for a Worker with an existing `assets.directory`, not a Vite config where the plugin supplies that directory at build time.
 
