@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { GithubIcon, Moon02Icon, Sun01Icon } from '@hugeicons/core-free-icons';
@@ -14,18 +14,27 @@ export function Brand() {
   );
 }
 
+function readTheme() {
+  const preference = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  try {
+    const theme = localStorage.getItem('localflare-theme');
+    return theme ? theme === 'dark' : preference;
+  } catch {
+    return preference;
+  }
+}
+
+function subscribeTheme(notify: () => void) {
+  window.addEventListener('storage', notify);
+  return () => window.removeEventListener('storage', notify);
+}
+
 export function SiteLayout() {
   const { pathname, hash } = useLocation();
   const docs = pathname.startsWith('/docs');
-  const [dark, setDark] = useState(() => {
-    const preference = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    try {
-      const theme = localStorage.getItem('localflare-theme');
-      return theme ? theme === 'dark' : preference;
-    } catch {
-      return preference;
-    }
-  });
+  const preferred = useSyncExternalStore(subscribeTheme, readTheme, () => false);
+  const [override, setDark] = useState<boolean>();
+  const dark = override ?? preferred;
 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -43,6 +52,7 @@ export function SiteLayout() {
 
   return (
     <div className={`lf-site${dark ? ' dark' : ''}`}>
+      {!docs && <title>Localflare — Local development and testing for Cloudflare Workers</title>}
       <header className="lf-header">
         <Brand />
         {docs && <Link to="/docs" className="lf-docs-name">Docs</Link>}

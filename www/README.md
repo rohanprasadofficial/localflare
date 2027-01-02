@@ -33,7 +33,7 @@ The site will be available at `http://localhost:5173`
 
 ## Deployment
 
-From `www/`, rebuild before deploying. The site uses the Vite plugin's generated Worker configuration and client assets. Confirm the target account and Worker before publishing.
+From `www/`, run `pnpm build` before deploying. It builds the Worker and client, then prerenders the homepage, `/docs` and each guide in `src/components/wiki/sections.ts` as HTML. Running `vite build` alone skips this last step. Use `pnpm preview` to check direct HTTP requests and unknown routes; the development server uses an SPA fallback for live editing. Confirm the target account and Worker before publishing.
 
 ```bash
 pnpm build
