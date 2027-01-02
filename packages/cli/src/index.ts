@@ -9,6 +9,7 @@ import open from 'open'
 import { version } from '../package.json'
 import { diagnose } from './doctor.js'
 import { launchHint, pagesAttachPort } from './framework.js'
+import { trackStartup } from './startup.js'
 import { setupLocalflareDir, formatBindings } from './shadow-config.js'
 import { startTui, type TuiInstance } from './tui/index.js'
 
@@ -105,7 +106,7 @@ cli
           console.log(pc.dim(line))
         }
       } else {
-        console.log(pc.yellow(`  ⚠ No bindings found in wrangler.toml`))
+        console.log(pc.yellow(`  ⚠ No bindings found in the Wrangler configuration`))
       }
 
       console.log('')
@@ -139,6 +140,7 @@ cli
 
       const wranglerProcess = startWrangler(resolvedConfig, wranglerArgs)
 
+      const startup = trackStartup()
       let started = false
       let tui: TuiInstance | null = null
 
@@ -170,8 +172,7 @@ cli
       wranglerProcess.stdout?.on('data', (data: Buffer) => {
         const output = data.toString()
 
-        // Detect when wrangler is ready
-        if (!started && (output.includes('Ready') || output.includes('Listening'))) {
+        if (!started && startup.read('stdout', output)) {
           started = true
 
           if (tui) {
@@ -218,6 +219,7 @@ cli
       // Process stderr
       wranglerProcess.stderr?.on('data', (data: Buffer) => {
         const output = data.toString()
+        if (!started) startup.read('stderr', output)
         if (tui) {
           tui.addOutput(output)
         } else if (options.verbose || output.includes('ERROR')) {
@@ -232,7 +234,12 @@ cli
           console.log('')
           console.log(pc.red(`  ✗ Wrangler exited with code ${code}`))
           console.log('')
-          console.log(pc.yellow(`  💡 Tip: Try running 'wrangler dev' directly to debug`))
+          if (!started) {
+            console.log(pc.yellow(`  ${startup.summary()}`))
+            console.log(pc.yellow(`  If the app works on its own, keep it running and use localflare attach in another terminal.`))
+          } else {
+            console.log(pc.yellow(`  💡 Tip: Try running 'wrangler dev' directly to debug`))
+          }
           console.log('')
         }
         process.exit(code ?? 0)
@@ -330,6 +337,7 @@ cli
 
       const wranglerProcess = startWrangler(resolvedConfig, wranglerArgs)
 
+      const startup = trackStartup()
       let started = false
 
       // Dashboard URL points to localflare-api port
@@ -340,8 +348,7 @@ cli
       wranglerProcess.stdout?.on('data', (data: Buffer) => {
         const output = data.toString()
 
-        // Wrangler prints the binding list before it attempts to listen.
-        if (!started && (output.includes('Ready on') || output.includes('Listening'))) {
+        if (!started && startup.read('stdout', output)) {
           started = true
           console.log(pc.green('  ✓ Localflare API is running!'))
           console.log('')
@@ -362,6 +369,7 @@ cli
 
       wranglerProcess.stderr?.on('data', (data: Buffer) => {
         const output = data.toString()
+        if (!started) startup.read('stderr', output)
         // Only show errors, not info logs
         if (output.includes('ERROR') || output.includes('error')) {
           process.stderr.write(pc.red(output))
@@ -371,6 +379,7 @@ cli
       wranglerProcess.on('close', (code) => {
         if (code !== 0 && code !== null) {
           console.log(pc.red(`  ✗ Localflare API exited with code ${code}`))
+          if (!started) console.log(pc.yellow(`  ${startup.summary()}`))
         }
         process.exit(code ?? 0)
       })

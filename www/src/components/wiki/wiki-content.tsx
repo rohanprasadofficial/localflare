@@ -1784,11 +1784,8 @@ function CommonIssuesSection() {
       ]} />
 
       <H3>"Wrangler exited with error"</H3>
-      <List items={[
-        'Check if wrangler dev works directly',
-        'Try running with --verbose for more details',
-        'Check for syntax errors in wrangler.toml',
-      ]} />
+      <P>Start with <Code>npx localflare doctor --json</Code>. If it reports <Code>ENTRYPOINT_NOT_FOUND</Code>, check the path in <Code>main</Code> relative to the Wrangler file. For a trusted app, run <Code>npx localflare --no-tui --no-open -- --local</Code> to keep the first error visible. Remove secrets before sharing any output.</P>
+      <P>Localflare launches two Workers. Some Wrangler versions log <Code>configPath.endsWith is not a function</Code> when disabling metrics, even when both Workers start. Look for a separate port, build or startup error. If the app runs on its own, keep it running and use <Link to="/docs/cli-attach-mode">attach mode</Link> in another terminal.</P>
     </Section>
   );
 }

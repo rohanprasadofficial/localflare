@@ -81,6 +81,14 @@ With `--url`, the CLI requests **only** the supplied loopback server's [Local Ex
 
 `--json` prints one report (`schemaVersion: 1`). `review` means inspect the hints, `error` exits nonzero, and `ok` means no issue was detected by these checks. The CLI cannot prove a running app's exact persistence path or guarantee that all network requests are local. Do not use `ok` as permission to make changes.
 
+### When Wrangler fails to start
+
+Run `localflare doctor --json` from the Worker package. `ENTRYPOINT_NOT_FOUND` means the file named by `main` was missing relative to the Wrangler file. The check skips projects with a custom build command and never runs the build.
+
+If launch exits, look for the first Wrangler error. `PORT_IN_USE`, `BUILD_FAILED` and `WORKER_EXCEPTION` identify common startup failures. For a trusted project, `localflare --no-tui --no-open -- --local` leaves errors in the terminal. Do not share raw logs or variable values.
+
+Launch passes two configs to Wrangler. Some versions log `configPath.endsWith is not a function` while disabling metrics even when the app starts successfully. If the app works with its own dev command, leave it running and use `localflare attach` from a second terminal. Check a real app route as well as the Localflare health endpoint. Do not use `ok` as permission to make changes.
+
 ## Local checks with an agent
 
 For a standard Wrangler project without a running server:

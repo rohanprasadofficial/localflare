@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { parseWranglerConfig } from '../../packages/core/dist/index.js'
 import { demo, fixtureParent, freePort, linkFixtureDependencies, withServer, workspace, wrangler } from './server.mjs'
 
@@ -55,6 +56,55 @@ async function withWorker(project, cli, attach, use) {
     await use({ base, port })
   })
 }
+
+async function startupFixture(config, source, run) {
+  const cwd = await mkdtemp(join(fixtureParent, 'localflare-startup-'))
+  const env = {
+    HOME: cwd, XDG_CONFIG_HOME: cwd, WRANGLER_SEND_METRICS: 'false', npm_config_offline: 'true',
+    CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_API_KEY: '', CLOUDFLARE_ACCOUNT_ID: '',
+  }
+  const file = join(cwd, 'wrangler.jsonc')
+  const text = JSON.stringify({ main: 'worker.js', compatibility_date: '2025-04-01', ...config })
+  try {
+    await linkFixtureDependencies(cwd)
+    await writeFile(file, text)
+    await writeFile(join(cwd, 'worker.js'), source)
+    await run({ cwd, env, name: config.name ?? 'worker', expectedBindings: [] })
+    expect(await readFile(file, 'utf8')).toBe(text)
+  } finally {
+    await rm(cwd, { recursive: true, force: true })
+  }
+}
+
+for (const name of [undefined, 'localflare-api']) {
+  test(`built CLI routes requests to ${name ?? 'an unnamed Worker'} without confusing the API and app`, async () => {
+    const source = `export default { fetch() { return new Response('from the app') } }`
+    await startupFixture({ name }, source, async project => {
+      await withWorker(project, workspace, false, async ({ base }) => {
+        const response = await fetch(`${base}/app`)
+        expect(response.status).toBe(200)
+        expect(await response.text()).toBe('from the app')
+      })
+      await withWorker(project, workspace, true, async ({ base }) => {
+        expect((await fetch(`${base}/app`)).status).toBe(404)
+      })
+    })
+  })
+}
+
+test('built CLI retains the first startup cause without mistaking a binding for readiness', async () => {
+  const config = { name: 'startup-test', vars: { LABEL: 'Ready', OTHER: 'private-fixture-value' } }
+  const source = `throw Error('fixture exception'); export default { fetch() { return new Response('unreachable') } }`
+  await startupFixture(config, source, async ({ cwd, env }) => {
+    const port = await freePort()
+    const failure = await promisify(execFile)(process.execPath, [
+      workspace, 'wrangler.jsonc', '--no-open', '--no-tui', '--port', String(port), '--', '--local', '--ip', '127.0.0.1',
+    ], { cwd, env: { ...process.env, ...env }, timeout: 25000 }).catch(error => error)
+    expect(failure.code).toBe(1)
+    expect(failure.stdout).toContain('WORKER_EXCEPTION')
+    expect(failure.stdout + failure.stderr).not.toMatch(/environment is running|studio\.localflare\.dev|private-fixture-value/)
+  })
+})
 
 async function fixture(root, format, customState, workspaceBuild = false) {
   const cwd = join(root, workspaceBuild ? 'Example App' : 'app')
