@@ -1046,7 +1046,7 @@ npx wrangler pages dev
 # Terminal 2
 npx localflare attach --port 8789 --no-open`}</CodeBlock>
       <P>Keep browsing the application at the original dev server URL. The attach port serves the Localflare API, not your app. Open the printed Studio URL. If Pages already uses 8788, newer CLIs try 8789 automatically unless you set a port. The explicit command above also works with 0.6.0.</P>
-      <Callout type="info">Localflare reads binding declarations from the Wrangler file. Match the app’s persistence directory. It cannot discover bindings supplied only through Pages command-line flags or Vite plugin code.</Callout>
+      <P>Localflare reads binding declarations from the Wrangler file, not Pages command-line flags or Vite plugin code. Match the app’s persistence directory. If bindings are missing in Pages before you attach, check that the nearest <Code>package.json</Code> belongs to the Pages app, not a parent workspace.</P>
 
       <H2>When to Use Attach Mode</H2>
       <List items={[
