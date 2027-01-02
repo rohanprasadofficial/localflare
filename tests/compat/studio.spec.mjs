@@ -209,6 +209,11 @@ for (const { version, cli, format, customState, network } of clients) {
         await main.getByPlaceholder('/path').fill('/increment')
         await button('Send').click()
         await expect.poll(async () => (await (await request.get(`${base}/api/counter/compat`)).json()).value).toBe(1)
+        const snapshot = main.getByRole('region', { name: 'Storage snapshot' })
+        await button('Inspect storage').click()
+        await expect(snapshot.locator('pre')).toContainText('"value": 1')
+        await button('Hide').click()
+        await expect(snapshot.locator('pre')).toHaveCount(0)
         await visit('Queues')
         await main.getByRole('button', { name: /TASKS/ }).click()
         await button('Send Message').click()
@@ -286,6 +291,13 @@ test('an agent can discover and exercise the disposable project without a browse
         if (binding.type === 'd1') expect(data.tables.map(t => t.name)).toContain('users')
         if (binding.type === 'kv') expect(data.keys).toEqual([])
         if (binding.type === 'r2') expect(data.objects).toEqual([])
+        if (binding.type === 'do') {
+          expect(binding.storage.requiresAppHandler).toBe(true)
+          const lookup = await request.post(`${base}/__localflare/do/COUNTER/id`, { data: { name: 'agent-check' } })
+          const { id } = await lookup.json()
+          const snapshot = await request.get(base + binding.storage.get.replace('{id}', id))
+          expect(await snapshot.json()).toEqual({ value: 0 })
+        }
       }
       const app = await (await request.get(`${base}/api`)).json()
       expect(app.workersAI.mocked).toBe(true)
@@ -364,6 +376,51 @@ test('attach selects the explicit D1 root, not another local copy of the same da
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test('storage inspection is opt-in, scoped to the selected instance and never retried automatically', async ({ page }) => {
+  const calls = []
+  const ids = ['1'.repeat(64), '2'.repeat(64)]
+  const object = { name: 'COUNTER', binding: 'COUNTER', class_name: 'Counter' }
+  await page.route('http://localhost:17894/**', route => {
+    const request = route.request()
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }
+    const json = (data, status = 200) => route.fulfill({ headers, json: data, status })
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    const path = new URL(request.url()).pathname
+    if (path === '/__localflare/bindings') return json({ name: 'sample', bindings: { durableObjects: [object] } })
+    if (path === '/__localflare/do/COUNTER/id') {
+      return json({ id: ids[request.postDataJSON().name === 'first' ? 0 : 1], class_name: 'Counter' })
+    }
+    calls.push([request.method(), path])
+    if (path === `/__localflare/do/COUNTER/${ids[0]}/storage`) return json({ value: calls.length })
+    return json({ error: 'Not implemented' }, 501)
+  })
+  await page.goto('/do?port=17894')
+  const main = page.getByRole('main')
+  async function open(name) {
+    await main.getByRole('button', { name: 'Open instance' }).click()
+    const dialog = page.getByRole('dialog')
+    if (name === 'first') {
+      await dialog.getByRole('combobox').click()
+      await page.getByRole('option', { name: /COUNTER/ }).click()
+    }
+    await dialog.getByPlaceholder(/my-counter/).fill(name)
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await open('first')
+  expect(calls).toEqual([])
+  const panel = main.getByRole('region', { name: 'Storage snapshot' })
+  await panel.getByRole('button', { name: 'Inspect storage' }).click()
+  await expect(panel.locator('pre')).toContainText('"value": 1')
+  await panel.getByRole('button', { name: 'Refresh snapshot' }).click()
+  await expect(panel.locator('pre')).toContainText('"value": 2')
+  await open('second')
+  await expect(panel.locator('pre')).toHaveCount(0)
+  await panel.getByRole('button', { name: 'Inspect storage' }).click()
+  await expect(panel.getByRole('alert')).toContainText('Snapshot unavailable')
+  expect(calls).toEqual([ids[0], ids[0], ids[1]].map(id => ['GET', `/__localflare/do/COUNTER/${id}/storage`]))
 })
 
 test('Studio preserves the explicit IPv4 or IPv6 loopback host and API port', async ({ page }) => {

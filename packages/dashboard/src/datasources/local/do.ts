@@ -35,6 +35,13 @@ export class LocalDODataSource implements DODataSource {
     return result
   }
 
+  async inspectStorage(binding: string, id: string): Promise<unknown> {
+    if (!this.opened.has(`${binding}:${id}`)) throw new Error('Open this instance before inspecting it.')
+    return this.client.fetch(`/do/${encodeURIComponent(binding)}/${encodeURIComponent(id)}/storage`, {
+      cache: 'no-store', redirect: 'error',
+    })
+  }
+
   async fetch(binding: string, id: string, path: string, opts?: RequestInit): Promise<DOFetchResult> {
     const response = await this.client.fetchRaw(`/do/${binding}/${id}/fetch${path}`, {
       ...opts,

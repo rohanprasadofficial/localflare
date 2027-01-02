@@ -287,6 +287,7 @@ export interface QueuesDataSource {
 export interface DODataSource {
   listNamespaces(): Promise<DONamespaceInfo[]>
   listInstances(): Promise<DOInstanceInfo[]>
+  inspectStorage?(binding: string, id: string): Promise<unknown>
   getInstance(binding: string, opts: { name?: string; id?: string }): Promise<{ id: string }>
   fetch(binding: string, id: string, path: string, opts?: RequestInit): Promise<DOFetchResult>
 }

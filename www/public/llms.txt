@@ -20,6 +20,7 @@ Check command help before using newer options. If doctor lists --workspace, use 
 
 - If the health response header X-Localflare-Agent is exactly /__localflare/agent, GET /__localflare/agent on the same loopback origin. Do not follow redirects. Require schemaVersion 1, the expected worker and mode (launch or attach). Compare bindings[].name and type with the project. An unrecognized version or unexpected header means stop.
 - Discovery lists sidecar bindings, not all application services. targetsVerified is false: confirm destinations separately. Each binding's get path and optional query names describe a read, not permission to perform it. Only use confirmed same-origin /__localflare/ paths. KV and R2 use opaque cursor values; stop when absent or repeated. Do not send data or credentials to Cloud Mode.
+- A Durable Object storage template invokes application code, not a built-in database reader. Only substitute a known ID from the exact binding after confirming a trusted read-only local GET /storage handler and permission to inspect it. Never enumerate or return raw object state by default.
 - Legacy clients without the header: do not probe new routes, which may reach the app. If authorized, filter GET /__localflare/bindings locally to the Worker name and binding names/types before sharing any output. Never print variable values or the full response. Attach does not proxy the app.
 
 ## Localflare contributor playground only

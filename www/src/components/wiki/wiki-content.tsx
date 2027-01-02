@@ -834,12 +834,13 @@ function DOStateSection() {
     <Section id="do-state">
       <H1>State Inspection</H1>
       <P>
-        Open an instance and send a request to a route implemented by the object.
-        In the sample playground, select the counter and send <Code>GET /storage</Code>.
+        Open a known local instance and choose <strong>Inspect storage</strong>. Studio calls the selected
+        object’s <Code>GET /storage</Code> handler once and shows its JSON response. Choose <strong>Refresh snapshot</strong> to read it again or <strong>Hide</strong> to clear the view.
       </P>
+      <P>In the sample playground, send <Code>/increment</Code> to the counter, then inspect it. Older versions of Studio can send <Code>GET /storage</Code> in the request panel. Studio does not scan database files or execute SQL against your object.</P>
 
       <Callout type="warning">
-        Keep debug routes local. Do not add a public storage endpoint to a deployed Durable Object.
+        This invokes application code. Only inspect a trusted local handler that returns a limited, read-only projection. Do not expose private state or a debug route in production.
       </Callout>
     </Section>
   );
