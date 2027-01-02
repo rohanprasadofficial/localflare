@@ -1,20 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Writable } from 'node:stream'
-import { fileURLToPath } from 'node:url'
-import concurrently from 'concurrently'
 import { parseWranglerConfig } from '../../packages/core/dist/index.js'
+import { demo, fixtureParent, freePort, linkFixtureDependencies, withServer, workspace, wrangler } from './server.mjs'
 
 const require = createRequire(import.meta.url)
-const demo = fileURLToPath(new URL('../../demo-app/', import.meta.url))
-const fixtureParent = process.env.LOCALFLARE_TEST_PROJECTS ?? tmpdir()
-const wrangler = createRequire(join(demo, 'package.json')).resolve('wrangler/bin/wrangler.js')
-const workspace = process.env.LOCALFLARE_TEST_CLI ?? fileURLToPath(new URL('../../packages/cli/dist/index.js', import.meta.url))
 const published060 = require.resolve('localflare-060/dist/index.js')
 
 test('the built CLI reports its own package version from a Worker directory', () => {
@@ -33,39 +25,13 @@ const clients = [
   { version: 'workspace', cli: workspace, format: 'json', customState: true, network: true },
 ]
 
-async function freePort() {
-  const server = createServer()
-  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve))
-  const port = server.address().port
-  await new Promise(resolve => server.close(resolve))
-  return port
-}
-
 async function withWorker(project, cli, attach, use) {
   const port = await freePort()
   const base = `http://127.0.0.1:${port}`
   const options = `--port ${port} --no-open${project.state ? ` --persist-to "${project.state}"` : ''}`
   const args = attach ? `attach ${options}${project.environment ? ` --env ${project.environment}` : ''}` : `${options} --no-tui --verbose -- --local --ip 127.0.0.1`
-  let output = ''
-  const outputStream = new Writable({
-    write(chunk, _, done) {
-      output = (output + chunk).slice(-4000)
-      done()
-    },
-  })
-  const { commands: [worker], result } = concurrently([{
-    command: `node "${cli}" ${args}`,
-    cwd: project.cwd,
-    env: project.env,
-  }], { outputStream })
-  const stopped = result.catch(() => {})
-  try {
-    await expect.poll(async () => {
-      if (worker.state === 'exited' || worker.state === 'errored') throw Error('CLI exited before readiness')
-      return fetch(`${base}/__localflare/health`).then(r => r.json()).then(r => r.status).catch(() => '')
-    }, { timeout: 20_000 }).toBe('ok').catch(error => {
-      throw new Error(`${error.message}\nFixture startup output:\n${output}`)
-    })
+  const ready = async () => (await (await fetch(`${base}/__localflare/health`)).json()).status === 'ok'
+  await withServer(project, `node "${cli}" ${args}`, ready, async () => {
     const manifest = await fetch(`${base}/__localflare/bindings`).then(r => r.json())
     expect(manifest.name).toBe(project.name)
     const health = await fetch(`${base}/__localflare/health`)
@@ -87,10 +53,7 @@ async function withWorker(project, cli, attach, use) {
       expect(discovery).toBeNull()
     }
     await use({ base, port })
-  } finally {
-    if (worker.state === 'started') worker.kill('SIGTERM')
-    await stopped
-  }
+  })
 }
 
 async function fixture(root, format, customState, workspaceBuild = false) {
@@ -103,9 +66,7 @@ async function fixture(root, format, customState, workspaceBuild = false) {
   await mkdir(cwd)
   await cp(join(demo, 'src/worker'), join(cwd, 'src/worker'), { recursive: true })
   await cp(join(demo, 'migrations'), join(cwd, 'migrations'), { recursive: true })
-  if (!process.env.LOCALFLARE_TEST_PROJECTS) {
-    await symlink(join(demo, 'node_modules'), join(cwd, 'node_modules'), 'junction')
-  }
+  await linkFixtureDependencies(cwd)
   const config = join(demo, 'wrangler.toml')
   const configData = { ...parseWranglerConfig(config), name }
   if (workspaceBuild) {
@@ -327,13 +288,8 @@ test('named attach matches a separately running staging Worker and never mixes d
     await writeFile(file, text)
     const port = await freePort()
     const app = `http://127.0.0.1:${port}`
-    const { commands: [worker], result } = concurrently([{
-      cwd: project.cwd, env: project.env,
-      command: `node "${wrangler}" dev --env staging --local --ip 127.0.0.1 --port ${port} --inspector-port 0 --persist-to "${project.state}"`,
-    }], { hide: [0] })
-    const stopped = result.catch(() => {})
-    try {
-      await expect.poll(async () => fetch(`${app}/api`).then(r => r.status).catch(() => 0), { timeout: 20_000 }).toBe(200)
+    const command = `node "${wrangler}" dev --env staging --local --ip 127.0.0.1 --port ${port} --inspector-port 0 --persist-to "${project.state}"`
+    await withServer(project, command, async () => (await fetch(`${app}/api`)).ok, async () => {
       const staging = { ...project, environment: 'staging', name: `${project.name}-staging`, expectedBindings: ['CACHE'] }
       await withWorker(staging, workspace, true, async ({ base }) => {
         const sidecar = parseWranglerConfig(join(project.cwd, '.localflare/wrangler.toml'))
@@ -342,10 +298,7 @@ test('named attach matches a separately running staging Worker and never mixes d
         expect((await request.put(`${base}/__localflare/kv/CACHE/keys/marker`, { data: { value: 'staging-only' } })).ok()).toBe(true)
         expect((await (await request.get(`${app}/api/kv/marker`)).json()).value).toBe('staging-only')
       })
-    } finally {
-      if (worker.state === 'started') worker.kill('SIGTERM')
-      await stopped
-    }
+    })
     await withWorker(project, workspace, true, async ({ base }) => {
       expect((await request.get(`${base}/__localflare/kv/CACHE/keys/marker`)).status()).toBe(404)
     })

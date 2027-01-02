@@ -47,6 +47,16 @@ test('diagnoses competing workspace roots, remote AI and account conflicts witho
   expect(await readdir(cwd)).toEqual(before)
 })
 
+test('built assets are resolved relative to the selected config rather than the shell directory', async () => {
+  const config = join(root, 'wrangler.toml')
+  await writeFile(config, 'name = "app"\n[assets]\ndirectory = "./dist/client"\n')
+  const missing = await doctor(config)
+  expect(missing.hints.map(h => h.code)).toContain('ASSETS_NOT_BUILT')
+  await mkdir(join(root, 'dist/client'), { recursive: true })
+  const built = await doctor(config)
+  expect(built.hints.map(h => h.code)).not.toContain('ASSETS_NOT_BUILT')
+})
+
 test('malformed configuration and unavailable environments return a single redacted error', async () => {
   for (const [config, args] of [
     ['{"vars":{"KEY":"private-value"', []],

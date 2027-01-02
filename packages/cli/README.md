@@ -26,7 +26,14 @@ If your framework already runs a Wrangler-compatible dev server, keep it running
 npx localflare attach
 ```
 
-The API starts separately on port `8788`. D1, KV and R2 must use the same persistence directory as the app. Sharing disk state doesn't guarantee shared request traffic or queue consumers.
+The API starts separately, normally on port `8788`. D1, KV and R2 must use the same persistence directory as the app. Sharing disk state doesn't guarantee shared request traffic or queue consumers.
+
+### Vite and Cloudflare Pages
+
+- **Cloudflare Vite plugin:** run the project's dev script and keep using the Vite URL for pages, assets and hot updates. Use `localflare attach` in another terminal. For direct Worker launch, `assets.directory` must point at an existing build; the CLI never builds or serves Vite source on your behalf.
+- **Hono on Pages:** start `wrangler pages dev` in the package with `pages_build_output_dir` and a built Pages app. In a monorepo, check that the nearest `package.json` belongs to the Pages app if bindings are missing before attach. Use `localflare attach --port 8789` if Pages owns `8788`. With this config and no explicit port, Localflare tries `8789` if `8788` is occupied. An explicit port is never silently changed. If both ports are busy, choose another free one.
+
+Open the **app** on the original development server, not the attach API port. Open **Studio** with the exact printed `?port=`. Localflare reads binding declarations from the Wrangler file, not `vite.config.ts`, dashboard-only settings or command-line `--kv` arguments.
 
 ```sh
 # Example: from apps/web when the app uses the workspace root
@@ -65,6 +72,8 @@ localflare doctor --url http://localhost:5173 --worker web --json
 ```
 
 `doctor` reads configuration without starting Wrangler, writing a shadow file, running TypeScript or opening `.dev.vars`. It reports the expected persistence path, account conflicts and supported bindings, including remote-only Workers AI and Vectorize. Use `--env` for a specific Wrangler environment. The selected environment's bindings replace top-level bindings.
+
+`PAGES_ATTACH` means Pages owns the app server. `ASSETS_DIRECTORY` means the source config declares assets without a directory. Check whether Vite provides the directory, or fix the path in a standalone Worker. `ASSETS_NOT_BUILT` means the configured directory was not found relative to the Wrangler file. These hints are not instructions to run an untrusted dev script.
 
 `--workspace <directory>` is a separate, read-only inventory. It searches below an explicit root, skipping links, hidden directories, dependencies and build output. Each project retains its own relative config path, Worker, binding names and referenced Workers. Duplicate names and repeated bindings are reported, never merged. With `--env`, projects missing that environment are skipped with a hint. The result always requires review: select a specific config before attaching.
 

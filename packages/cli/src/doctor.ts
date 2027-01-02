@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { findWranglerConfig, parseWranglerConfig, resolveWranglerConfig, WRANGLER_CONFIG_FILES, type WranglerConfig } from 'localflare-core'
+import { launchHint } from './framework.js'
 
 interface DoctorOptions {
   env?: string
@@ -207,6 +208,12 @@ export async function diagnose(configPath: string | undefined, options: DoctorOp
   }
   if (options.worker && !options.url) throw new Error('Use --worker with --url to choose a running Worker.')
   const { selected, bindings } = inspectConfig(raw, options.env)
+  const assets = selected.assets ?? raw.assets
+  const hint = launchHint({ pages_build_output_dir: raw.pages_build_output_dir, assets })
+  if (hint) hints.push(hint)
+  else if (typeof assets?.directory === 'string' && !isDirectory(resolve(root, assets.directory))) {
+    hints.push({ code: 'ASSETS_NOT_BUILT', message: 'The configured assets.directory does not exist. Check your build output or attach to the running dev server.' })
+  }
   const expectedWorker = selected.name
   if (bindings.some(binding => binding.target === 'remote-only')) {
     hints.push({ code: 'REMOTE_ONLY', message: 'Workers AI and Vectorize have no local simulation. Mock them for offline tests; real calls may incur charges.' })

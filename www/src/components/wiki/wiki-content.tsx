@@ -1032,6 +1032,22 @@ npx wrangler dev --env staging --local
 localflare attach --env staging --no-open`}</CodeBlock>
       <P>Named attach uses only the selected environment’s bindings and variables. It does not start another copy of your app or select an environment for a running server.</P>
 
+      <H2 id="vite-and-pages">Vite and Cloudflare Pages</H2>
+      <P>For a Worker with built assets in <Code>assets.directory</Code>, use normal launch. With the Cloudflare Vite plugin, the source configuration may omit the directory. Keep Vite running so it can serve the app, deep links and hot updates.</P>
+      <CodeBlock title="Cloudflare Vite plugin">{`# Terminal 1: use your project's dev script
+pnpm dev
+
+# Terminal 2: from the same Worker package
+npx localflare attach --no-open`}</CodeBlock>
+      <P>For Hono on Pages, use a Wrangler configuration with <Code>pages_build_output_dir</Code> and a built Pages app. Pages and Localflare both default to port 8788, so choose a separate API port:</P>
+      <CodeBlock title="Cloudflare Pages">{`# Terminal 1
+npx wrangler pages dev
+
+# Terminal 2
+npx localflare attach --port 8789 --no-open`}</CodeBlock>
+      <P>Keep browsing the application at the original dev server URL. The attach port serves the Localflare API, not your app. Open the printed Studio URL. If Pages already uses 8788, newer CLIs try 8789 automatically unless you set a port. The explicit command above also works with 0.6.0.</P>
+      <P>Localflare reads binding declarations from the Wrangler file, not Pages command-line flags or Vite plugin code. Match the app’s persistence directory. If bindings are missing in Pages before you attach, check that the nearest <Code>package.json</Code> belongs to the Pages app, not a parent workspace.</P>
+
       <H2>When to Use Attach Mode</H2>
       <List items={[
         <>Projects using <Code>opennext dev</Code> (Next.js on Workers)</>,
@@ -1049,7 +1065,7 @@ localflare attach --env staging --no-open`}</CodeBlock>
         },
         {
           title: 'Terminal 2: Localflare attach',
-          content: <>Run <Code>npx localflare attach</Code> to start the API on port 8788</>
+          content: <>Run <Code>npx localflare attach</Code> on a separate API port</>
         },
         {
           title: 'Shared state directory',
@@ -1057,7 +1073,7 @@ localflare attach --env staging --no-open`}</CodeBlock>
         },
         {
           title: 'Dashboard connects',
-          content: 'The dashboard connects to the Localflare API on port 8788'
+          content: 'The dashboard connects to the port in the Studio link printed by the CLI.'
         },
       ]} />
 
@@ -1084,7 +1100,7 @@ npx localflare attach ./path/to/wrangler.toml`}</CodeBlock>
       <Table
         headers={['Option', 'Description', 'Default']}
         rows={[
-          ['-p, --port', 'Port for Localflare API', '8788'],
+          ['-p, --port', 'Port for Localflare API', '8788; use 8789 if Pages uses 8788'],
           ['-e, --env', 'Named local Wrangler environment, when supported', 'Top level'],
           ['--persist-to', 'Shared storage directory', '.wrangler/state'],
           ['--no-open', "Don't open browser", 'false'],
@@ -1206,6 +1222,8 @@ function RequirementsSection() {
         rows={[
           ['Standard Cloudflare Workers', 'Full', 'npx localflare'],
           ['Hono on Workers', 'Full', 'npx localflare'],
+          ['Cloudflare Vite plugin', 'Attach Mode', 'npx localflare attach'],
+          ['Hono on Pages', 'Attach Mode', 'npx localflare attach --port 8789'],
           ['Remix on Workers', 'Full', 'npx localflare'],
           ['Astro on Workers', 'Full', 'npx localflare'],
           ['SvelteKit on Workers', 'Full', 'npx localflare'],
