@@ -32,7 +32,14 @@
 .docs-rail nav a:hover { background: var(--alt); color: var(--ink); }
 .docs-rail nav a[aria-current] { background: var(--wash); color: var(--link); font-weight: 530; }
 .docs-main { padding: clamp(26px, 4vw, 50px); min-width: 0; overflow-wrap: anywhere; }
-.docs-trail { color: var(--soft); display: flex; gap: 10px; font: 12px var(--font-mono); margin-bottom: 21px; }
+.docs-heading, .docs-trail, .docs-export { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.docs-heading { justify-content: space-between; margin-bottom: 21px; }
+.docs-trail { color: var(--soft); font: 12px var(--font-mono); }
+.docs-export { font-size: 13px; }
+.docs-export a { color: var(--link); }
+.docs-export a:hover { text-decoration: underline; }
+.docs-export .lf-btn { height: 33px; font-size: 13px; padding-inline: 12px; }
+@media (scripting: none) { .docs-export button { display: none; } }
 .docs-trail a:hover, .docs-related a:hover, .docs-pager a:hover { color: var(--link); }
 .docs-main h1 { font-size: clamp(30px, 3.1vw, 41px); font-weight: 560; letter-spacing: -.042em; margin-bottom: 17px; }
 .docs-main h2 { font-size: 23px; margin: 37px 0 14px; }

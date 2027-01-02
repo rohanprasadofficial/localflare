@@ -72,6 +72,7 @@ www/
 | `/` | Marketing landing page |
 | `/docs` | Documentation wiki |
 | `/docs/:section` | Individual documentation sections |
+| `/docs.md`, `/docs/:section.md` | Static Markdown exports for agents, generated from the same guide articles as the HTML |
 | `/llms.txt` | Plain-text setup instructions for coding agents |
 
 ## Scripts

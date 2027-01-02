@@ -31,6 +31,8 @@ Analytics and Workers AI are simulated. On the disposable sample Worker only, GE
 
 ## Documentation
 
+For article-only Markdown, append .md to any guide path, for example https://localflare.dev/docs/cli-doctor.md. The getting-started guide is also available at https://localflare.dev/docs.md. Use the HTML guide for section anchors.
+
 - https://localflare.dev/docs/agent-setup
 - https://localflare.dev/docs/cli-attach-mode
 - https://localflare.dev/docs/playground
