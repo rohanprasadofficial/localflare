@@ -1,6 +1,6 @@
 {
   "name": "localflare-api",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Localflare API — the sidecar Worker that connects Localflare Studio to local bindings.",
   "type": "module",
   "main": "./dist/worker/index.js",

@@ -18,7 +18,7 @@ If the installed CLI lists doctor in its help, run localflare doctor --json from
 
 If startup fails, report the exit code and first error category, not raw logs. ENTRYPOINT_NOT_FOUND refers to main relative to the Wrangler file. PORT_IN_USE means choose a free port, not stop a different project. For BUILD_FAILED or WORKER_EXCEPTION, check the app build or initialization. A configPath.endsWith debug message about the metrics dispatcher can appear on successful launches too. Do not rewrite config or upgrade dependencies based on that message.
 
-Check command help before using newer options. If doctor lists --workspace, use localflare doctor --workspace ./apps --json to inventory a confirmed workspace directory. Never merge same-named bindings. For a named environment, use localflare attach --env <name> --no-open only if attach supports it and the matching local app is already running. Verify the reported environment as well as the Worker. Do not substitute launch passthrough or a default environment.
+Workspace inventory and named attach require Localflare 0.7.0+. Check command help before using newer options. If doctor lists --workspace, use localflare doctor --workspace ./apps --json to inventory a confirmed workspace directory. Never merge same-named bindings. For a named environment, use localflare attach --env <name> --no-open only if attach supports it and the matching local app is already running. Verify the reported environment as well as the Worker. Do not substitute launch passthrough or a default environment.
 
 ## Discover a running Localflare API
 

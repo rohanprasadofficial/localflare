@@ -998,7 +998,7 @@ function DoctorSection() {
       <CodeBlock title="Terminal">{`localflare doctor --json
 localflare doctor --env test --persist-to ../../.wrangler/state
 localflare doctor --url http://localhost:5173 --worker web --json`}</CodeBlock>
-      <P>If your CLI lists <Code>--workspace</Code> in doctor help, run <Code>localflare doctor --workspace ./apps --json</Code> to list each Worker separately. It reports duplicate names and shared bindings without merging configs or starting applications.</P>
+      <P>With Localflare 0.7.0 or newer, run <Code>localflare doctor --workspace ./apps --json</Code> to list each Worker separately. It reports duplicate names and shared bindings without merging configs or starting applications.</P>
       <P>The optional URL reads the running server’s <a href="https://developers.cloudflare.com/workers/local-development/local-explorer/">Local Explorer</a> registry over loopback. This requires Wrangler 4.118.0+ or the Cloudflare Vite plugin 1.50.0+, including sessions started by <Code>cf dev</Code>. It skips peers and never executes <Code>cloudflare.config.ts</Code>. Select a single Worker if your session has multiple entries.</P>
       <Table headers={['Status', 'Meaning']} rows={[
         ['ok', 'No problem detected by these checks. This does not prove storage identity or offline operation.'],
@@ -1024,7 +1024,7 @@ function CLIAttachModeSection() {
       </Callout>
 
       <H2>Named environments</H2>
-      <P>Check <Code>localflare attach --help</Code> for <Code>--env</Code> first. Start your app in the intended local environment, then attach from a second terminal. Match the persistence directory as well as the environment.</P>
+      <P>Named attach requires Localflare 0.7.0 or newer. Start your app in the intended local environment, then attach from a second terminal. Match the persistence directory as well as the environment.</P>
       <CodeBlock title="Terminal">{`# Terminal 1
 npx wrangler dev --env staging --local
 
@@ -1045,7 +1045,7 @@ npx wrangler pages dev
 
 # Terminal 2
 npx localflare attach --port 8789 --no-open`}</CodeBlock>
-      <P>Keep browsing the application at the original dev server URL. The attach port serves the Localflare API, not your app. Open the printed Studio URL. If Pages already uses 8788, newer CLIs try 8789 automatically unless you set a port. The explicit command above also works with 0.6.0.</P>
+      <P>Keep browsing the application at the original dev server URL. The attach port serves the Localflare API, not your app. Open the printed Studio URL. If Pages already uses 8788, Localflare 0.7.0 or newer tries 8789 automatically unless you set a port. The explicit command above also works with 0.6.0.</P>
       <P>Localflare reads binding declarations from the Wrangler file, not Pages command-line flags or Vite plugin code. Match the app’s persistence directory. If bindings are missing in Pages before you attach, check that the nearest <Code>package.json</Code> belongs to the Pages app, not a parent workspace.</P>
 
       <H2>When to Use Attach Mode</H2>

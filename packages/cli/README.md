@@ -40,7 +40,7 @@ Open the **app** on the original development server, not the attach API port. Op
 npx localflare attach --persist-to ../../.wrangler/state
 ```
 
-For a named environment, start the app with that environment in its own terminal. If `localflare attach --help` lists `--env`, run `localflare attach --env staging --no-open` with the same persistence directory. Named attach uses only that environment's bindings and variables. It rejects unknown environments, conflicting account selections and remote sidecar bindings before writing configuration. It does not start the app.
+For a named environment (0.7.0+), start the app with that environment in its own terminal. Run `localflare attach --env staging --no-open` with the same persistence directory. Named attach uses only that environment's bindings and variables. It rejects unknown environments, conflicting account selections and remote sidecar bindings before writing configuration. It does not start the app.
 
 Do not use `localflare -- --env staging` to select application bindings: Wrangler passthrough applies to the primary sidecar, not reliably to the secondary Worker.
 
