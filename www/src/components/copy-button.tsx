@@ -3,7 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Copy01Icon, Tick01Icon } from '@hugeicons/core-free-icons';
 
 interface CopyButtonProps {
-  text: string;
+  text: string | (() => Promise<string>);
   label?: string;
   source?: RefObject<HTMLElement | null>;
   primary?: boolean;
@@ -19,15 +19,22 @@ export function CopyButton({ text, label = 'Copy', source, primary }: CopyButton
   }, [status]);
 
   async function copy() {
+    let content: string;
     try {
-      await navigator.clipboard.writeText(text);
+      content = typeof text === 'function' ? await text() : text;
+    } catch {
+      setStatus('Could not load');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(content);
       setStatus('Copied');
     } catch {
       if (source?.current) {
         window.getSelection()?.selectAllChildren(source.current);
         setStatus('Copy selection');
       } else {
-        window.prompt('Copy this text', text);
+        window.prompt('Copy this text', content);
       }
     }
   }

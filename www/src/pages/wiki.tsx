@@ -4,7 +4,25 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft02Icon, ArrowRight02Icon, Cancel01Icon, Menu01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { WIKI_SECTIONS, pages } from '@/components/wiki/sections';
 import { WikiContent } from '@/components/wiki/wiki-content';
+import { CopyButton } from '@/components/copy-button';
 import './wiki.css';
+
+function GuideExport({ id }: { id: string }) {
+  const path = `/docs/${id}.md`;
+  async function readMarkdown() {
+    const response = await fetch(path, { redirect: 'error' });
+    if (!response.ok) throw new Error('Guide unavailable');
+    const markdown = await response.text();
+    if (!markdown.startsWith('# ')) throw new Error('Expected a Markdown guide');
+    return markdown;
+  }
+  return (
+    <div className="docs-export">
+      <a href={path} type="text/markdown" rel="alternate">View Markdown</a>
+      <CopyButton text={readMarkdown} label="Copy Markdown" />
+    </div>
+  );
+}
 
 function DocsNavigation({ active }: { active: string }) {
   const [open, setOpen] = useState(false);
@@ -76,8 +94,11 @@ export function WikiPage() {
       <div className="docs-main">
         {page ? (
           <>
-            <div className="docs-trail">
-              <Link to="/docs">Docs</Link> / <Link to={`/docs/${page.groupId}`}>{page.group}</Link>
+            <div className="docs-heading">
+              <div className="docs-trail">
+                <Link to="/docs">Docs</Link> / <Link to={`/docs/${page.groupId}`}>{page.group}</Link>
+              </div>
+              {(import.meta.env.PROD || import.meta.env.SSR) && <GuideExport id={page.id} key={page.id} />}
             </div>
             <WikiContent activeSection={section} key={section} />
             {page.id === page.groupId && (
