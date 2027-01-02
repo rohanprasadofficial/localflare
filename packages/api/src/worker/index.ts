@@ -80,7 +80,10 @@ app.get(AGENT_PATH, (c) => {
       ...manifest.r2.map(({ binding: name }) => ({
         type: 'r2', name, get: `${API_PREFIX}/r2/${encodeURIComponent(name)}/objects`, query: ['prefix', 'limit', 'cursor', 'delimiter'],
       })),
-      ...manifest.do.map(({ binding: name }) => ({ type: 'do', name, get: `${API_PREFIX}/do` })),
+      ...manifest.do.map(({ binding: name }) => ({
+        type: 'do', name, get: `${API_PREFIX}/do`,
+        storage: { get: `${API_PREFIX}/do/${encodeURIComponent(name)}/{id}/storage`, requiresAppHandler: true },
+      })),
       ...manifest.queues.producers.map(({ binding: name }) => ({ type: 'queue', name, get: `${API_PREFIX}/queues` })),
     ],
   })

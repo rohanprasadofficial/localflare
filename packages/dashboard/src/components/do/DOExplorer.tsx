@@ -16,6 +16,45 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
+function StorageSnapshot({ instance }: { instance: DOInstanceInfo }) {
+  const { do: objects } = useDataSource()
+  const snapshot = useMutation({
+    mutationFn: () => objects.inspectStorage!(instance.binding, instance.id),
+    retry: false,
+    gcTime: 0,
+  })
+  if (!objects.inspectStorage) return null
+
+  return (
+    <section aria-label="Storage snapshot" className="rounded-lg border border-kumo-line p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-medium">Storage snapshot · {instance.binding}</h3>
+          <p className="mt-1 text-xs text-kumo-strong">
+            Calls this object’s GET /storage handler. Only inspect a trusted local instance.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {snapshot.isSuccess && <Button variant="ghost" size="sm" onClick={() => snapshot.reset()}>Hide</Button>}
+          <Button variant="secondary" size="sm" disabled={snapshot.isPending} onClick={() => snapshot.mutate()}>
+            {snapshot.isPending ? "Inspecting..." : snapshot.isSuccess ? "Refresh snapshot" : "Inspect storage"}
+          </Button>
+        </div>
+      </div>
+      {snapshot.isError && (
+        <p role="alert" className="mt-3 text-sm text-kumo-strong">
+          Snapshot unavailable. Check the local connection and whether this object returns JSON from GET /storage.
+        </p>
+      )}
+      {snapshot.isSuccess && (
+        <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-kumo-fill p-3 font-mono text-sm">
+          {JSON.stringify(snapshot.data, null, 2)}
+        </pre>
+      )}
+    </section>
+  )
+}
+
 export function DOExplorer() {
   const ds = useDataSource()
   const { mode } = useMode()
@@ -268,6 +307,10 @@ export function DOExplorer() {
             </p>
           )}
         </div>
+
+        {mode === 'local' && selectedInstance && (
+          <StorageSnapshot key={`${selectedInstance.binding}:${selectedInstance.id}`} instance={selectedInstance} />
+        )}
 
         {/* Fetch Request Section */}
         {selectedInstance && (
