@@ -33,6 +33,10 @@ The API starts separately on port `8788`. D1, KV and R2 must use the same persis
 npx localflare attach --persist-to ../../.wrangler/state
 ```
 
+For a named environment, start the app with that environment in its own terminal. If `localflare attach --help` lists `--env`, run `localflare attach --env staging --no-open` with the same persistence directory. Named attach uses only that environment's bindings and variables. It rejects unknown environments, conflicting account selections and remote sidecar bindings before writing configuration. It does not start the app.
+
+Do not use `localflare -- --env staging` to select application bindings: Wrangler passthrough applies to the primary sidecar, not reliably to the secondary Worker.
+
 ## Options
 
 ```text
@@ -44,6 +48,7 @@ localflare attach [configPath] [options]
 | --- | --- |
 | `-p, --port <number>` | App port in default mode or API port in attach mode. |
 | `--persist-to <path>` | Override `.wrangler/state`. Relative paths start at the working directory. |
+| `-e, --env <name>` | In attach mode, select the running app's local Wrangler environment. |
 | `--no-open` | Print the Studio URL without opening the browser. |
 | `--dev` | Use a separately running Studio dev server on `localhost:5174`. |
 | `-v, --verbose` | Show additional Wrangler output in default mode. |
@@ -54,11 +59,14 @@ localflare attach [configPath] [options]
 
 ```sh
 localflare doctor --json
+localflare doctor --workspace ./apps --json
 localflare doctor ./apps/web/wrangler.jsonc --env test --persist-to .wrangler/state
 localflare doctor --url http://localhost:5173 --worker web --json
 ```
 
 `doctor` reads configuration without starting Wrangler, writing a shadow file, running TypeScript or opening `.dev.vars`. It reports the expected persistence path, account conflicts and supported bindings, including remote-only Workers AI and Vectorize. Use `--env` for a specific Wrangler environment. The selected environment's bindings replace top-level bindings.
+
+`--workspace <directory>` is a separate, read-only inventory. It searches below an explicit root, skipping links, hidden directories, dependencies and build output. Each project retains its own relative config path, Worker, binding names and referenced Workers. Duplicate names and repeated bindings are reported, never merged. With `--env`, projects missing that environment are skipped with a hint. The result always requires review: select a specific config before attaching.
 
 With `--url`, the CLI requests **only** the supplied loopback server's [Local Explorer](https://developers.cloudflare.com/workers/local-development/local-explorer/) Worker registry. It ignores peer projects and does not follow redirects. This requires Wrangler 4.118.0+ or Cloudflare Vite plugin 1.50.0+, including when launched by `cf dev`. Static checks do not need a running server.
 

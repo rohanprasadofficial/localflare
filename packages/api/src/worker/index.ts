@@ -67,6 +67,7 @@ app.get(AGENT_PATH, (c) => {
   return c.json({
     schemaVersion: 1,
     worker: manifest.name,
+    environment: manifest.environment,
     mode: proxy ? 'launch' : 'attach',
     targetsVerified: false,
     bindings: [

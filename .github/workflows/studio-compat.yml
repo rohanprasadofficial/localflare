@@ -50,7 +50,7 @@ jobs:
           PW_CHANNEL: chrome
           LOCALFLARE_TEST_CLI: ${{ runner.temp }}/Localflare Consumer/node_modules/localflare/dist/index.js
           LOCALFLARE_TEST_PROJECTS: ${{ runner.temp }}/localflare-projects
-        run: pnpm --filter studio-compat exec playwright test studio.spec.mjs --grep 'built CLI|0[.]5[.]1:|0[.]6[.]0:|workspace:|an agent|explicit D1 root'
+        run: pnpm --filter studio-compat exec playwright test studio.spec.mjs --grep 'built CLI|0[.]5[.]1:|0[.]6[.]0:|workspace:|an agent|explicit D1 root|named attach'
 
   compatibility:
     runs-on: ubuntu-latest

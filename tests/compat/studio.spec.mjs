@@ -45,7 +45,7 @@ async function withWorker(project, cli, attach, use) {
   const port = await freePort()
   const base = `http://127.0.0.1:${port}`
   const options = `--port ${port} --no-open${project.state ? ` --persist-to "${project.state}"` : ''}`
-  const args = attach ? `attach ${options}` : `${options} --no-tui --verbose -- --local --ip 127.0.0.1`
+  const args = attach ? `attach ${options}${project.environment ? ` --env ${project.environment}` : ''}` : `${options} --no-tui --verbose -- --local --ip 127.0.0.1`
   let output = ''
   const outputStream = new Writable({
     write(chunk, _, done) {
@@ -78,7 +78,8 @@ async function withWorker(project, cli, attach, use) {
       expect(session).toMatchObject({
         schemaVersion: 1, worker: project.name, mode: attach ? 'attach' : 'launch', targetsVerified: false,
       })
-      expect(session.bindings.map(b => b.name).sort()).toEqual([
+      expect(session.environment).toBe(project.environment)
+      expect(session.bindings.map(b => b.name).sort()).toEqual(project.expectedBindings ?? [
         'BACKUPS', 'CACHE', 'COUNTER', 'DB', 'SESSIONS', 'STORAGE', 'TASKS', 'UPLOADS',
       ])
       expect(JSON.stringify(session)).not.toMatch(/vars|ENVIRONMENT|LOCALFLARE_PLAYGROUND|TEST_VALUE|local-only|playground-|task-queue|aaaaaaa/)
@@ -97,7 +98,7 @@ async function fixture(root, format, customState, workspaceBuild = false) {
   const name = `compat-${root.slice(-6).toLowerCase()}`
   const env = {
     HOME: root, XDG_CONFIG_HOME: root, WRANGLER_SEND_METRICS: 'false',
-    CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_API_KEY: '', npm_config_offline: 'true',
+    CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_API_KEY: '', CLOUDFLARE_ACCOUNT_ID: '', npm_config_offline: 'true',
   }
   await mkdir(cwd)
   await cp(join(demo, 'src/worker'), join(cwd, 'src/worker'), { recursive: true })
@@ -298,6 +299,45 @@ test('an agent can discover and exercise the disposable project without a browse
         if (scenario.validArguments === false) expect((await response.json()).tool_calls[0].arguments).not.toHaveProperty('orderId')
       }
     })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('named attach matches a separately running staging Worker and never mixes default storage', async ({ request }) => {
+  const root = await mkdtemp(join(fixtureParent, 'localflare-env-'))
+  try {
+    const project = await fixture(root, 'json', true, true)
+    const file = join(project.cwd, 'wrangler.json')
+    const config = parseWranglerConfig(file)
+    config.env = { staging: { kv_namespaces: [{ binding: 'CACHE', id: 'staging-cache' }] } }
+    const text = JSON.stringify(config)
+    await writeFile(file, text)
+    const port = await freePort()
+    const app = `http://127.0.0.1:${port}`
+    const { commands: [worker], result } = concurrently([{
+      cwd: project.cwd, env: project.env,
+      command: `node "${wrangler}" dev --env staging --local --ip 127.0.0.1 --port ${port} --inspector-port 0 --persist-to "${project.state}"`,
+    }], { hide: [0] })
+    const stopped = result.catch(() => {})
+    try {
+      await expect.poll(async () => fetch(`${app}/api`).then(r => r.status).catch(() => 0), { timeout: 20_000 }).toBe(200)
+      const staging = { ...project, environment: 'staging', name: `${project.name}-staging`, expectedBindings: ['CACHE'] }
+      await withWorker(staging, workspace, true, async ({ base }) => {
+        const sidecar = parseWranglerConfig(join(project.cwd, '.localflare/wrangler.toml'))
+        expect(sidecar.account_id).toBe(config.account_id)
+        expect(JSON.parse(sidecar.vars.LOCALFLARE_MANIFEST).vars).toEqual([])
+        expect((await request.put(`${base}/__localflare/kv/CACHE/keys/marker`, { data: { value: 'staging-only' } })).ok()).toBe(true)
+        expect((await (await request.get(`${app}/api/kv/marker`)).json()).value).toBe('staging-only')
+      })
+    } finally {
+      if (worker.state === 'started') worker.kill('SIGTERM')
+      await stopped
+    }
+    await withWorker(project, workspace, true, async ({ base }) => {
+      expect((await request.get(`${base}/__localflare/kv/CACHE/keys/marker`)).status()).toBe(404)
+    })
+    expect(await readFile(file, 'utf8')).toBe(text)
   } finally {
     await rm(root, { recursive: true, force: true })
   }
