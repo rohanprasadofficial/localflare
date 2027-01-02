@@ -63,6 +63,24 @@ export function parseWranglerConfig(configPath: string): WranglerConfig {
   }
 }
 
+/** Select the binding scope used for inspection, not a config for deployment. */
+export function resolveWranglerConfig(config: WranglerConfig, environment?: string): WranglerConfig {
+  if (environment === undefined) return config;
+  if (typeof environment !== "string" || !environment.trim() || !config?.env || !Object.hasOwn(config.env, environment)) {
+    throw new Error("The specified Wrangler environment does not exist.");
+  }
+  const selected = config.env[environment];
+  if (!selected || typeof selected !== "object" || Array.isArray(selected)) {
+    throw new Error("Invalid Wrangler environment configuration.");
+  }
+  // Bindings and vars never inherit from the top level. Only carry identity fields.
+  return {
+    ...selected,
+    name: selected.name ?? (config.name ? `${config.name}-${environment}` : undefined),
+    account_id: selected.account_id ?? config.account_id,
+  };
+}
+
 /**
  * Discover and extract all bindings from a wrangler configuration
  * @param config - Parsed wrangler configuration

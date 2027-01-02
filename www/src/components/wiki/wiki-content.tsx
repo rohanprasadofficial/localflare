@@ -399,14 +399,12 @@ localflare --port 3000`}</CodeBlock>
 
       <H2>Passing Wrangler Options</H2>
       <P>Use <Code>--</Code> to pass options directly to wrangler:</P>
-      <CodeBlock title="Terminal">{`# Use a specific environment
-localflare -- --env staging
-
-# Set environment variables
-localflare -- --var API_KEY:secret
+      <CodeBlock title="Terminal">{`# Disable remote bindings
+localflare -- --local
 
 # Combine options
-localflare --port 9000 -- --env production`}</CodeBlock>
+localflare --port 9000 -- --local`}</CodeBlock>
+      <P>For named environments, use <Link to="/docs/cli-attach-mode">attach mode</Link>. Forwarding <Code>--env</Code> after the separator does not reliably select the application Worker.</P>
 
       <H2>Data Persistence</H2>
       <P>
@@ -999,6 +997,7 @@ function DoctorSection() {
       <CodeBlock title="Terminal">{`localflare doctor --json
 localflare doctor --env test --persist-to ../../.wrangler/state
 localflare doctor --url http://localhost:5173 --worker web --json`}</CodeBlock>
+      <P>If your CLI lists <Code>--workspace</Code> in doctor help, run <Code>localflare doctor --workspace ./apps --json</Code> to list each Worker separately. It reports duplicate names and shared bindings without merging configs or starting applications.</P>
       <P>The optional URL reads the running server’s <a href="https://developers.cloudflare.com/workers/local-development/local-explorer/">Local Explorer</a> registry over loopback. This requires Wrangler 4.118.0+ or the Cloudflare Vite plugin 1.50.0+, including sessions started by <Code>cf dev</Code>. It skips peers and never executes <Code>cloudflare.config.ts</Code>. Select a single Worker if your session has multiple entries.</P>
       <Table headers={['Status', 'Meaning']} rows={[
         ['ok', 'No problem detected by these checks. This does not prove storage identity or offline operation.'],
@@ -1022,6 +1021,15 @@ function CLIAttachModeSection() {
       <Callout type="warning">
         Verify the persistence directory before editing data. In a monorepo, your dev server may write to the workspace root instead of the Worker package.
       </Callout>
+
+      <H2>Named environments</H2>
+      <P>Check <Code>localflare attach --help</Code> for <Code>--env</Code> first. Start your app in the intended local environment, then attach from a second terminal. Match the persistence directory as well as the environment.</P>
+      <CodeBlock title="Terminal">{`# Terminal 1
+npx wrangler dev --env staging --local
+
+# Terminal 2
+localflare attach --env staging --no-open`}</CodeBlock>
+      <P>Named attach uses only the selected environment’s bindings and variables. It does not start another copy of your app or select an environment for a running server.</P>
 
       <H2>When to Use Attach Mode</H2>
       <List items={[
@@ -1076,6 +1084,7 @@ npx localflare attach ./path/to/wrangler.toml`}</CodeBlock>
         headers={['Option', 'Description', 'Default']}
         rows={[
           ['-p, --port', 'Port for Localflare API', '8788'],
+          ['-e, --env', 'Named local Wrangler environment, when supported', 'Top level'],
           ['--persist-to', 'Shared storage directory', '.wrangler/state'],
           ['--no-open', "Don't open browser", 'false'],
           ['--dev', 'Use local dashboard (localhost:5174)', 'false'],
@@ -1124,14 +1133,9 @@ function CLIOptionsSection() {
 
       <H2>Passing Wrangler Options</H2>
       <P>Use <Code>--</Code> to pass options to wrangler:</P>
-      <CodeBlock title="Terminal">{`# Use a specific environment
-localflare -- --env staging
-
-# Set environment variables
-localflare -- --var API_KEY:secret
-
-# Enable remote mode
-localflare -- --remote`}</CodeBlock>
+      <CodeBlock title="Terminal">{`# Force local binding connections
+localflare -- --local --ip 127.0.0.1`}</CodeBlock>
+      <P>Use <Link to="/docs/cli-attach-mode">named attach</Link> for environment selection, not Wrangler passthrough.</P>
     </Section>
   );
 }
@@ -1156,11 +1160,11 @@ localflare -v
 # Don't open browser
 localflare --no-open
 
-# Use staging environment
-localflare -- --env staging
+# Inspect the staging configuration
+localflare doctor --env staging --json
 
 # Combine options
-localflare --port 9000 --no-open -- --env production`}</CodeBlock>
+localflare --port 9000 --no-open -- --local`}</CodeBlock>
     </Section>
   );
 }

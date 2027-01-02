@@ -3,7 +3,8 @@ export interface WranglerConfig {
   account_id?: string
   ai?: { binding: string; remote?: boolean }
   vectorize?: { binding: string; index_name: string; remote?: boolean }[]
-  workflows?: { binding: string; name: string; class_name?: string }[]
+  workflows?: { binding: string; name: string; class_name?: string; script_name?: string; remote?: boolean }[]
+  services?: { binding: string; service: string; environment?: string; remote?: boolean }[]
   env?: Record<string, WranglerConfig>
   main?: string
   compatibility_date?: string
@@ -48,6 +49,7 @@ export interface DurableObjectBinding {
   name: string
   class_name: string
   script_name?: string
+  remote?: boolean
 }
 
 export interface QueuesConfig {
@@ -97,6 +99,7 @@ export interface BindingInfo {
  */
 export interface LocalflareManifest {
   name: string
+  environment?: string
   d1: { binding: string; database_name: string }[]
   kv: { binding: string }[]
   r2: { binding: string; bucket_name: string }[]

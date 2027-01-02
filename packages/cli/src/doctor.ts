@@ -1,12 +1,13 @@
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { findWranglerConfig, parseWranglerConfig, type WranglerConfig } from 'localflare-core'
+import { findWranglerConfig, parseWranglerConfig, resolveWranglerConfig, WRANGLER_CONFIG_FILES, type WranglerConfig } from 'localflare-core'
 
 interface DoctorOptions {
   env?: string
   persistTo?: string
   url?: string
   worker?: string
+  workspace?: string
 }
 
 type Hint = { code: string; message: string }
@@ -25,15 +26,103 @@ function inventory(config: WranglerConfig) {
   for (const kv of config.kv_namespaces ?? []) add('kv', kv)
   for (const bucket of config.r2_buckets ?? []) add('r2', bucket)
   for (const producer of config.queues?.producers ?? []) add('queue', producer)
-  for (const workflow of config.workflows ?? []) add('workflow', workflow)
+  for (const workflow of config.workflows ?? []) {
+    bindings.push({ type: 'workflow', name: workflow.binding, target: workflow.remote ? 'remote' : workflow.script_name ? 'unknown' : 'local-default' })
+  }
+  for (const service of config.services ?? []) {
+    bindings.push({ type: 'service', name: service.binding, target: service.remote ? 'remote' : 'unknown' })
+  }
   for (const object of config.durable_objects?.bindings ?? []) {
-    bindings.push({ name: object.name, type: 'do', target: object.script_name ? 'unknown' : 'local-default' })
+    bindings.push({ name: object.name, type: 'do', target: object.remote ? 'remote' : object.script_name ? 'unknown' : 'local-default' })
   }
   if (config.ai) bindings.push({ name: config.ai.binding, type: 'ai', target: 'remote-only' })
   for (const index of config.vectorize ?? []) {
     bindings.push({ name: index.binding, type: 'vectorize', target: 'remote-only' })
   }
   return bindings
+}
+
+function inspectConfig(raw: WranglerConfig, environment?: string) {
+  const selected = resolveWranglerConfig(raw, environment)
+  try {
+    if (!selected || typeof selected !== 'object' || Array.isArray(selected)) throw new Error()
+    const bindings = inventory(selected)
+    if ([raw.name, selected.name].some(name => name !== undefined && typeof name !== 'string')
+      || bindings.some(binding => typeof binding.name !== 'string' || !binding.name)) throw new Error()
+    return { selected, bindings }
+  } catch {
+    throw new Error('Invalid Worker configuration. Check the Worker name and binding definitions.')
+  }
+}
+
+function workspaceInventory(directory: string, environment: string | undefined, hints: Hint[]) {
+  if (typeof directory !== 'string' || !directory.trim() || !isDirectory(resolve(directory))) {
+    throw new Error('Specify an existing workspace directory.')
+  }
+  const root = resolve(directory)
+  const projects: { config: string; worker: string | null; bindings: Binding[]; references: string[] }[] = []
+  const skip = new Set(['node_modules', 'dist', 'build', 'coverage', 'vendor'])
+  const pending = [root]
+  let visited = 0
+  while (pending.length) {
+    if (++visited > 2000 || projects.length >= 200) throw new Error('Workspace too large. Choose a smaller directory.')
+    const dir = pending.pop()!
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      hints.push({ code: 'UNREADABLE_DIRECTORY', message: `Could not read ${relative(root, dir) || '.'}.` })
+      continue
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue
+      const file = join(dir, entry.name)
+      if (entry.isDirectory() && !skip.has(entry.name)) pending.push(file)
+      if (!entry.isFile()) continue
+      const config = relative(root, file)
+      if (entry.name === 'cloudflare.config.ts') {
+        hints.push({ code: 'DYNAMIC_CONFIG', message: `Skipped ${config}; TypeScript is not executed.` })
+        continue
+      }
+      if (!WRANGLER_CONFIG_FILES.includes(entry.name)) continue
+      try {
+        const raw = parseWranglerConfig(file)
+        if (environment && !Object.hasOwn(raw.env ?? {}, environment)) {
+          hints.push({ code: 'ENV_NOT_FOUND', message: `No matching environment in ${config}.` })
+          continue
+        }
+        const { selected, bindings } = inspectConfig(raw, environment)
+        const references = [
+          ...(selected.services ?? []).map(item => item.service),
+          ...(selected.durable_objects?.bindings ?? []).map(item => item.script_name),
+          ...(selected.workflows ?? []).map(item => item.script_name),
+        ].filter((name): name is string => typeof name === 'string' && !!name)
+        projects.push({ config, worker: selected.name ?? null, bindings, references: [...new Set(references)].sort() })
+      } catch {
+        hints.push({ code: 'INVALID_CONFIG', message: `Could not inspect ${config}. Check its syntax and bindings.` })
+      }
+    }
+  }
+  projects.sort((a, b) => a.config.localeCompare(b.config))
+  const names = projects.map(project => project.worker)
+  function duplicates(items: string[]) {
+    const seen = new Set<string>()
+    const repeated = new Set<string>()
+    for (const item of items) {
+      if (seen.has(item)) repeated.add(item)
+      seen.add(item)
+    }
+    return [...repeated].sort()
+  }
+  const duplicateWorkers = duplicates(names.filter((name): name is string => !!name))
+  const sharedBindings = duplicates(projects.flatMap(project => project.bindings.map(binding => binding.name)))
+  if (duplicateWorkers.length) hints.push({ code: 'DUPLICATE_WORKERS', message: 'Multiple configs declare the same Worker name.' })
+  if (sharedBindings.length) hints.push({ code: 'SHARED_BINDINGS', message: 'Binding names repeat. Use each config separately.' })
+  if (projects.some(p => p.bindings.some(b => b.target !== 'local-default'))) {
+    hints.push({ code: 'CHECK_TARGET', message: 'Review remote-only, remote and cross-Worker bindings before use.' })
+  }
+  hints.push({ code: 'SELECT_CONFIG', message: 'Inventory only. Select an explicit config path before starting a session.' })
+  return { projects, duplicateWorkers, sharedBindings }
 }
 
 interface ExplorerWorker {
@@ -89,12 +178,19 @@ async function liveWorker(input: string, requested: string | undefined, hints: H
 
 export async function diagnose(configPath: string | undefined, options: DoctorOptions) {
   const cwd = process.cwd()
+  const hints: Hint[] = []
+  if (options.workspace !== undefined) {
+    if (configPath || options.url || options.worker || options.persistTo) {
+      throw new Error('Use --workspace separately from a config path, live server or persistence selection.')
+    }
+    const workspace = workspaceInventory(options.workspace, options.env, hints)
+    return { schemaVersion: 1, status: 'review', environment: options.env ?? null, workspace, hints }
+  }
   const explicit = configPath ? resolve(configPath) : null
   const root = explicit ? dirname(explicit) : cwd
   const typed = existsSync(join(root, 'cloudflare.config.ts'))
   const typedOnly = explicit === join(root, 'cloudflare.config.ts')
   const file = typedOnly ? null : explicit ?? findWranglerConfig(root)
-  const hints: Hint[] = []
   let raw: WranglerConfig = {}
   if (file) {
     try {
@@ -109,21 +205,9 @@ export async function diagnose(configPath: string | undefined, options: DoctorOp
   if (typed && (!explicit || typedOnly)) {
     hints.push({ code: 'DYNAMIC_CONFIG', message: 'cloudflare.config.ts was not executed. Use --url with the running server to see advertised binding names.' })
   }
-  if (options.env && !Object.hasOwn(raw?.env ?? {}, options.env)) {
-    throw new Error('The specified Wrangler environment does not exist.')
-  }
-  const selected = options.env ? raw.env?.[options.env] : raw
   if (options.worker && !options.url) throw new Error('Use --worker with --url to choose a running Worker.')
-  let bindings: Binding[]
-  try {
-    if (!selected || typeof selected !== 'object' || Array.isArray(selected)) throw new Error()
-    bindings = inventory(selected)
-    if ([raw.name, selected.name].some(name => name !== undefined && typeof name !== 'string')
-      || bindings.some(binding => typeof binding.name !== 'string' || !binding.name)) throw new Error()
-  } catch {
-    throw new Error('Invalid Worker configuration. Check the Worker name and binding definitions.')
-  }
-  const expectedWorker = selected.name ?? (raw.name && options.env ? `${raw.name}-${options.env}` : raw.name)
+  const { selected, bindings } = inspectConfig(raw, options.env)
+  const expectedWorker = selected.name
   if (bindings.some(binding => binding.target === 'remote-only')) {
     hints.push({ code: 'REMOTE_ONLY', message: 'Workers AI and Vectorize have no local simulation. Mock them for offline tests; real calls may incur charges.' })
   }

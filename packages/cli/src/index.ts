@@ -86,6 +86,10 @@ cli
 
     console.log(pc.dim(`  👀 Detected: ${resolvedConfig}`))
 
+    if (wranglerPassthrough.some(arg => /^(--env|-e)(=|$)/.test(arg))) {
+      console.warn('Wrangler passthrough does not select sidecar bindings. For a named environment, start the app separately and use localflare attach --env <name>.')
+    }
+
     try {
       // Setup .localflare directory with shadow config
       const { shadowConfigPath, manifest } = setupLocalflareDir(resolvedConfig, true)
@@ -251,6 +255,7 @@ cli
 // Attach command - run localflare-api alongside an existing wrangler dev
 cli
   .command('attach [configPath]', 'Run Localflare API alongside an existing wrangler dev server')
+  .option('-e, --env <name>', 'Use the local bindings of this named Wrangler environment')
   .option('-p, --port <port>', 'Port for Localflare API', { default: 8788 })
   .option('--dev', 'Open local dashboard (localhost:5174) instead of studio.localflare.dev')
   .option('--no-open', 'Do not open browser automatically')
@@ -288,7 +293,8 @@ cli
 
     try {
       // Setup .localflare directory (but don't add service binding - standalone mode)
-      const { shadowConfigPath, manifest } = setupLocalflareDir(resolvedConfig, false) // isPrimary=false
+      const { shadowConfigPath, manifest } = setupLocalflareDir(resolvedConfig, false, options.env)
+      if (manifest.environment) console.log(pc.dim(`  Environment: ${manifest.environment} (${manifest.name})`))
 
       // Display bindings
       const bindingLines = formatBindings(manifest)
@@ -313,6 +319,7 @@ cli
         '-c', shadowConfigPath,
         '--persist-to', persistPath,
         '--port', String(apiPort),
+        ...(manifest.environment ? ['--local'] : []),
       ]
 
       const wranglerProcess = startWrangler(resolvedConfig, wranglerArgs)
@@ -383,16 +390,24 @@ cli
   .option('--persist-to <path>', 'Check a custom state directory')
   .option('--url <origin>', 'Check the Local Explorer registry of a running loopback server')
   .option('--worker <name>', 'Select a Worker on the supplied server')
+  .option('--workspace <directory>', 'Inventory Wrangler projects without starting them or merging bindings')
   .action(async (configPath: string | undefined, options) => {
     try {
       const report = await diagnose(configPath, options)
       if (options.json) {
         console.log(JSON.stringify(report))
       } else {
-        console.log(`Localflare · ${report.status} · ${report.config ?? 'live session'}`)
-        console.log(`Worker: ${report.worker ?? 'unknown'} · Expected state: ${report.state.path} (${report.state.source})`)
-        for (const binding of report.bindings) console.log(`  ${binding.name} · ${binding.type} · ${binding.target}`)
-        if (report.live) console.log(`Running: ${report.live.name} · ${report.live.bindings.map(b => b.name).join(', ')}`)
+        if (report.workspace) {
+          console.log(`Localflare · ${report.status} · ${report.workspace.projects.length} projects`)
+          for (const project of report.workspace.projects) {
+            console.log(`  ${project.config} · ${project.worker ?? 'unresolved'} · ${project.bindings.map(b => b.name).join(', ')}`)
+          }
+        } else {
+          console.log(`Localflare · ${report.status} · ${report.config ?? 'live session'}`)
+          console.log(`Worker: ${report.worker ?? 'unknown'} · Expected state: ${report.state.path} (${report.state.source})`)
+          for (const binding of report.bindings) console.log(`  ${binding.name} · ${binding.type} · ${binding.target}`)
+          if (report.live) console.log(`Running: ${report.live.name} · ${report.live.bindings.map(b => b.name).join(', ')}`)
+        }
         for (const hint of report.hints) console.log(`  ${hint.code}: ${hint.message}`)
       }
     } catch (error) {
@@ -422,12 +437,12 @@ cli.help((sections) => {
   # Inspect expected storage and remote bindings without starting a Worker
   $ localflare doctor --json
 
-  # Pass wrangler options after '--'
-  $ localflare -- --env staging
-  $ localflare -- --env production --remote
+  # Attach to a separately started local staging Worker
+  $ localflare attach --env staging
+  $ localflare doctor --workspace . --json
 
   # Combine localflare and wrangler options
-  $ localflare --port 9000 --no-open -- --env staging`,
+  $ localflare --port 9000 --no-open -- --local`,
   })
   return sections
 })
