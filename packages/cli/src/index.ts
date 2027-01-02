@@ -1,13 +1,14 @@
 import { cac } from 'cac'
 import pc from 'picocolors'
 import spawn from 'cross-spawn'
-import { findWranglerConfig, WRANGLER_CONFIG_FILES } from 'localflare-core'
+import { findWranglerConfig, parseWranglerConfig, WRANGLER_CONFIG_FILES } from 'localflare-core'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve, dirname, join, relative } from 'node:path'
 import open from 'open'
 import { version } from '../package.json'
 import { diagnose } from './doctor.js'
+import { launchHint, pagesAttachPort } from './framework.js'
 import { setupLocalflareDir, formatBindings } from './shadow-config.js'
 import { startTui, type TuiInstance } from './tui/index.js'
 
@@ -91,8 +92,10 @@ cli
     }
 
     try {
-      // Setup .localflare directory with shadow config
-      const { shadowConfigPath, manifest } = setupLocalflareDir(resolvedConfig, true)
+      const config = parseWranglerConfig(resolvedConfig)
+      const hint = launchHint(config)
+      if (hint) throw new Error(hint.message)
+      const { shadowConfigPath, manifest } = setupLocalflareDir(resolvedConfig, config, true)
 
       // Display linked bindings
       const bindingLines = formatBindings(manifest)
@@ -256,7 +259,7 @@ cli
 cli
   .command('attach [configPath]', 'Run Localflare API alongside an existing wrangler dev server')
   .option('-e, --env <name>', 'Use the local bindings of this named Wrangler environment')
-  .option('-p, --port <port>', 'Port for Localflare API', { default: 8788 })
+  .option('-p, --port <port>', 'Port for Localflare API (default: 8788, or 8789 if Pages occupies 8788)')
   .option('--dev', 'Open local dashboard (localhost:5174) instead of studio.localflare.dev')
   .option('--no-open', 'Do not open browser automatically')
   .option(
@@ -268,8 +271,6 @@ cli
     console.log(pc.bold(pc.yellow('  ◓ Localflare')))
     console.log(pc.dim('  Attach Mode - Run alongside existing wrangler dev'))
     console.log('')
-
-    const apiPort = Number(options.port)
 
     // Find wrangler config
     let resolvedConfig: string
@@ -292,8 +293,13 @@ cli
     console.log(pc.dim(`  👀 Detected: ${resolvedConfig}`))
 
     try {
-      // Setup .localflare directory (but don't add service binding - standalone mode)
-      const { shadowConfigPath, manifest } = setupLocalflareDir(resolvedConfig, false, options.env)
+      const config = parseWranglerConfig(resolvedConfig)
+      const requested = options.port === undefined ? undefined : Number(options.port)
+      const apiPort = config.pages_build_output_dir ? await pagesAttachPort(requested) : requested ?? 8788
+      const { shadowConfigPath, manifest } = setupLocalflareDir(resolvedConfig, config, false, options.env)
+      if (requested === undefined && apiPort !== 8788) {
+        console.log(pc.yellow(`  Port 8788 is in use. Keeping Pages on its own URL and starting the API on ${apiPort}.`))
+      }
       if (manifest.environment) console.log(pc.dim(`  Environment: ${manifest.environment} (${manifest.name})`))
 
       // Display bindings
@@ -334,8 +340,8 @@ cli
       wranglerProcess.stdout?.on('data', (data: Buffer) => {
         const output = data.toString()
 
-        // Detect ready
-        if (!started && (output.includes('Ready') || output.includes('has access to the following bindings'))) {
+        // Wrangler prints the binding list before it attempts to listen.
+        if (!started && (output.includes('Ready on') || output.includes('Listening'))) {
           started = true
           console.log(pc.green('  ✓ Localflare API is running!'))
           console.log('')

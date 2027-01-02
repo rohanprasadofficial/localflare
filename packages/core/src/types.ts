@@ -7,6 +7,8 @@ export interface WranglerConfig {
   services?: { binding: string; service: string; environment?: string; remote?: boolean }[]
   env?: Record<string, WranglerConfig>
   main?: string
+  pages_build_output_dir?: string
+  assets?: { directory?: string; binding?: string; not_found_handling?: string; run_worker_first?: boolean | string[] }
   compatibility_date?: string
   compatibility_flags?: string[]
   d1_databases?: D1DatabaseConfig[]

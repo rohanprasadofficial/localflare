@@ -70,6 +70,8 @@ pnpm test:compat
 
 If Chrome is installed, `PW_CHANNEL=chrome pnpm test:compat` uses it instead. The suite serves the production Studio bundle on `localhost:5174`; leave this port free. It starts the published 0.2.0, 0.3.1, 0.4.2, 0.5.0, 0.5.1 and 0.6.0 CLIs and the workspace CLI on temporary ports. Each test creates its own Wrangler project, checks persisted data across launch, attach, reload and upgrade, and verifies the app source, config, ignore file and local variables were preserved. Cloud account responses are mocked. No real account, project state or running playground is required.
 
+`framework.spec.mjs` also starts disposable Wrangler, Cloudflare Vite and Pages projects. Leave `8788` and `8789` free for the Pages port tests. The suite compares app navigation, static assets, Worker responses, KV and hot updates while attaching and after stopping the sidecar.
+
 The website is separate. After installing its [dependencies](www/README.md), run `pnpm --dir www build` then `pnpm --filter studio-compat exec playwright test --config=website.config.mjs` to check prompt copying and mobile docs links.
 
 ### Project Structure

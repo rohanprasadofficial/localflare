@@ -63,7 +63,11 @@ Keep it running. In a second terminal, from the Worker package, run:
 npx localflare attach
 ```
 
-Attach starts the Localflare API on port `8788` without restarting your app. It shares **persisted storage**, not necessarily live requests or in-memory queues. If your app uses a custom state directory, point both tools at the same location. For example, from `apps/web`:
+Attach starts the Localflare API separately without restarting your app. Keep using the app's original URL and open the Studio link printed by Localflare. The API defaults to `8788`; if `wrangler pages dev` uses that port, run `npx localflare attach --port 8789`. This also works with 0.6.0.
+
+With the Cloudflare Vite plugin, keep Vite running for hot updates. Use direct launch for a Worker with an existing `assets.directory`, not a Vite config where the plugin supplies that directory at build time.
+
+Attach shares **persisted storage**, not necessarily live requests or in-memory queues. If your app uses a custom state directory, point both tools at the same location. For example, from `apps/web`:
 
 ```sh
 npx localflare attach --persist-to ../../.wrangler/state

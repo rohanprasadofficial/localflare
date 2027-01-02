@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { createRequire } from 'node:module'
-import { parseWranglerConfig, resolveWranglerConfig, type WranglerConfig, type LocalflareManifest } from 'localflare-core'
+import { resolveWranglerConfig, type WranglerConfig, type LocalflareManifest } from 'localflare-core'
 
 /**
  * Convert Windows paths to POSIX-style (forward slashes)
@@ -193,13 +193,13 @@ script_name = ${JSON.stringify(doBinding.script_name || userWorkerName)}
  * Setup the .localflare directory with shadow config and worker
  * @param isPrimary - If true, localflare-api runs as primary worker and proxies to user's worker
  */
-export function setupLocalflareDir(userConfigPath: string, isPrimary: boolean = true, environment?: string): {
+export function setupLocalflareDir(userConfigPath: string, raw: WranglerConfig, isPrimary: boolean, environment?: string): {
   shadowConfigPath: string
   manifest: LocalflareManifest
 } {
   const configDir = dirname(userConfigPath)
   const localflareDir = join(configDir, '.localflare')
-  const userConfig = resolveWranglerConfig(parseWranglerConfig(userConfigPath), environment)
+  const userConfig = resolveWranglerConfig(raw, environment)
   if (environment) {
     if (!userConfig.name) throw new Error('Named attach requires a Worker name.')
     if (userConfig.account_id && process.env.CLOUDFLARE_ACCOUNT_ID && userConfig.account_id !== process.env.CLOUDFLARE_ACCOUNT_ID) {

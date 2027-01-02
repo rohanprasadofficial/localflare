@@ -37,20 +37,22 @@ jobs:
           $archives = (Get-ChildItem -Path $consumer -Filter '*.tgz').FullName
           if ($archives.Count -ne 3) { throw 'Missing release package' }
           npm install --prefix "$consumer" --ignore-scripts --no-save --no-audit --no-fund @archives
-      - name: Install the fixture's locked Wrangler and Hono with native npm shims
+      - name: Install the fixture's locked framework versions with native npm shims
         shell: pwsh
         run: |
           $projects = Join-Path $env:RUNNER_TEMP 'localflare-projects'
           New-Item -ItemType Directory -Path $projects | Out-Null
           $wrangler = (Get-Content demo-app/node_modules/wrangler/package.json -Raw | ConvertFrom-Json).version
           $hono = (Get-Content demo-app/node_modules/hono/package.json -Raw | ConvertFrom-Json).version
-          npm install --prefix "$projects" --ignore-scripts --no-audit --no-fund "wrangler@$wrangler" "hono@$hono"
+          $vite = (Get-Content demo-app/node_modules/vite/package.json -Raw | ConvertFrom-Json).version
+          $plugin = (Get-Content demo-app/node_modules/@cloudflare/vite-plugin/package.json -Raw | ConvertFrom-Json).version
+          npm install --prefix "$projects" --ignore-scripts --no-audit --no-fund "wrangler@$wrangler" "hono@$hono" "vite@$vite" "@cloudflare/vite-plugin@$plugin"
       - name: Check launch, attach, discovery and upgrades from 0.5.1 and 0.6.0
         env:
           PW_CHANNEL: chrome
           LOCALFLARE_TEST_CLI: ${{ runner.temp }}/Localflare Consumer/node_modules/localflare/dist/index.js
           LOCALFLARE_TEST_PROJECTS: ${{ runner.temp }}/localflare-projects
-        run: pnpm --filter studio-compat exec playwright test studio.spec.mjs --grep 'built CLI|0[.]5[.]1:|0[.]6[.]0:|workspace:|an agent|explicit D1 root|named attach'
+        run: pnpm --filter studio-compat exec playwright test --grep 'framework[.]spec|built CLI|0[.]5[.]1:|0[.]6[.]0:|workspace:|an agent|explicit D1 root|named attach'
 
   compatibility:
     runs-on: ubuntu-latest
