@@ -2,6 +2,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { findWranglerConfig, parseWranglerConfig, resolveWranglerConfig, WRANGLER_CONFIG_FILES, type WranglerConfig } from 'localflare-core'
 import { launchHint } from './framework.js'
+import { missingEntry } from './startup.js'
 
 interface DoctorOptions {
   env?: string
@@ -208,6 +209,11 @@ export async function diagnose(configPath: string | undefined, options: DoctorOp
   }
   if (options.worker && !options.url) throw new Error('Use --worker with --url to choose a running Worker.')
   const { selected, bindings } = inspectConfig(raw, options.env)
+  const main = selected.main ?? raw.main
+  const build = selected.build ?? raw.build
+  if (typeof main === 'string' && main && !build?.command && !existsSync(resolve(root, main))) {
+    hints.push(missingEntry)
+  }
   const assets = selected.assets ?? raw.assets
   const hint = launchHint({ pages_build_output_dir: raw.pages_build_output_dir, assets })
   if (hint) hints.push(hint)
